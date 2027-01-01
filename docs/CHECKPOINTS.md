@@ -1,0 +1,7 @@
+# Execução Priori 2.0
+
+Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo → 03 busca → 04 biblioteca → 05 duplicatas → 06 seleção → 07 PRISMA → 08 extração e avaliação → 09 estatística → 10 relato e auditoria. Etapas sem registro estão não iniciadas. Cada linha registra o commit pelo assunto único. Checks locais por linha em checkout limpo de variáveis externas, com Node 24 e npm via node ../npm/package/bin/npm-cli.js test, ./node_modules/.bin/tsc.cmd --noEmit e node ../npm/package/bin/npm-cli.js run build. Contagem de testes aprovados, zero falhas ou ignorados e tipos/build OK salvo indicação. E2E consolidado no fechamento. Comparar bundle inicial, 5.500 referências sintéticas, fluxos 375px/desktop e fórmulas analíticas. Docker, Supabase CLI e Rscript ausentes.
+
+| CP | Data local | Testes | Evidência e limites | Commit |
+|---|---|---|---|---|
+| cp-00 | 2027-01-01 13:26 | 11 | Concluído e verificado. docs/ARCHITECTURE.md, JS 357,05 kB. Tema, marca, botões vazios, triagem agrupada, grid e rascunho presentes no MVP. | docs(cp-00): registra arquitetura e baseline |

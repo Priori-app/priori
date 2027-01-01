@@ -1,3 +1,4 @@
+import { removalRows } from './prismaModel'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { create, designs, type Project, type Fields } from '../lib/storage'
@@ -18,9 +19,10 @@ export function Overview({
 }) {
   const { rows, loaded, error } = useRows(p)
   const dual = p.data.dual === 'sim'
-  const data = counts(rows, dual)
+  const screeningRows = removalRows(rows).kept
+  const data = counts(screeningRows, dual)
   const duplicates = data[1]
-  const conflicts = rows.filter(
+  const conflicts = screeningRows.filter(
     (r) =>
       !r.data.duplicate &&
       ['titulo', 'texto'].some(
@@ -38,7 +40,7 @@ export function Overview({
         </div>
         <div className="panel">
           <dt>Referências do projeto</dt>
-          <dd>{loaded ? data[0] : '—'}</dd>
+          <dd>{loaded ? rows.length : '—'}</dd>
         </div>
         <div className="panel">
           <dt>Decisões de título concluídas</dt>

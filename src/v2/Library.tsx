@@ -1,3 +1,4 @@
+import { sourceKinds, sourceKind } from './prismaModel'
 import { Pdf } from './Pdf'
 import { useEffect, useState } from 'react'
 import {
@@ -144,6 +145,7 @@ export function Library({ p, save }: Props) {
   const [preview, setPreview] = useState<Entry[]>([])
   const [message, setMessage] = useState('')
   const [source, setSource] = useState('')
+  const [kind, setKind] = useState<keyof typeof sourceKinds>('databases')
   const [csv, setCsv] = useState<{
     name: string
     text: string
@@ -257,6 +259,21 @@ export function Library({ p, save }: Props) {
           <input value={source} onChange={(e) => setSource(e.target.value)} />
         </label>
         <label>
+          Tipo de fonte
+          <select
+            value={kind}
+            onChange={(e) =>
+              setKind(e.target.value as keyof typeof sourceKinds)
+            }
+          >
+            {Object.entries(sourceKinds).map(([value, label]) => (
+              <option value={value} key={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Importar CSV, RIS, BibTeX ou NBIB
           <input
             type="file"
@@ -321,12 +338,13 @@ export function Library({ p, save }: Props) {
                     snapshot(p, 'Importação', {
                       file: preview[0].data.file,
                       source: source || 'Não informada',
+                      sourceKind: kind,
                       batch: preview[0].data.batch,
                       count: String(preview.length),
                     }),
                     preview.map((row) => ({
                       ...row,
-                      data: { ...row.data, source },
+                      data: { ...row.data, source, sourceKind: kind },
                     })),
                   )
                   setCsv(null)
@@ -457,6 +475,54 @@ export function Library({ p, save }: Props) {
             {r.data.source} · {r.data.file}
           </p>
           <p>{r.data.abstract}</p>
+          <label>
+            Classificação da fonte
+            <select
+              value={sourceKind(r)}
+              onChange={(e) =>
+                save({ ...p }, [edit(r, { sourceKind: e.target.value })])
+              }
+            >
+              {Object.entries(sourceKinds).map(([value, label]) => (
+                <option value={value} key={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <details>
+            <summary>Remoção documentada antes da triagem</summary>
+            <p>
+              Registre apenas remoções efetivamente realizadas. Inclua motivo e,
+              para automação, a ferramenta e o critério usados.
+            </p>
+            <label>
+              Tipo de remoção
+              <select
+                value={r.data.preScreenRemoval || ''}
+                onChange={(e) =>
+                  save({ ...p }, [
+                    edit(r, { preScreenRemoval: e.target.value }),
+                  ])
+                }
+              >
+                <option value="">Sem remoção</option>
+                <option value="automation">
+                  Inelegível por automação documentada
+                </option>
+                <option value="other">Outro motivo documentado</option>
+              </select>
+            </label>
+            <label>
+              Motivo e evidência
+              <textarea
+                value={r.data.preScreenReason || ''}
+                onChange={(e) =>
+                  save({ ...p }, [edit(r, { preScreenReason: e.target.value })])
+                }
+              />
+            </label>
+          </details>
           <Pdf
             p={p}
             row={r}

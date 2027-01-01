@@ -1,10 +1,11 @@
+import { removalRows } from './prismaModel'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { download } from '../lib/browser'
 import { type Entry } from '../lib/storage'
 import { json, type Props } from './Desk'
 import { Library, useRows } from './Library'
-import { Review, eligible, verdict } from './Review'
+import { Review, eligible, verdict, preScreenRemoved } from './Review'
 import { Duplicates } from './Duplicates'
 import { Prisma, counts, audit } from './Prisma'
 import { ContextHelp } from './Extras'
@@ -22,7 +23,7 @@ export const selectionStages = [
 
 export function screeningReport(rows: Entry[], dual: boolean) {
   return rows
-    .filter((row) => !row.data.duplicate)
+    .filter((row) => !row.data.duplicate && !preScreenRemoved(row))
     .flatMap((row) => {
       const title = verdict(row.data, 'titulo', dual)
       const full = verdict(row.data, 'texto', dual)
@@ -72,7 +73,9 @@ function Reports({
   const selected = onlyIncluded
     ? reports.filter((row) => row.decision === 'Incluído')
     : reports
-  const values = counts(rows, dual)
+  const removed = removalRows(rows)
+  const audited = counts(removed.kept, dual)
+  const values = [rows.length, ...audited.slice(1)]
   const recordsById = new Map(rows.map((row) => [row.id, row]))
   const visibleHistory = p.history.filter((event) => {
     if (event.section !== 'Triagem') return false
@@ -131,7 +134,17 @@ function Reports({
             <button
               className="button"
               onClick={() =>
-                json({ values, issues: audit(values) }, 'contagens-prisma')
+                json(
+                  {
+                    values,
+                    preScreenRemovals: {
+                      automation: removed.automated,
+                      other: removed.other,
+                    },
+                    issues: audit(audited),
+                  },
+                  'contagens-prisma',
+                )
               }
             >
               Exportar contagens automáticas

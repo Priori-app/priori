@@ -15,9 +15,17 @@ export function verdict(data: Fields, stage: string, dual: boolean) {
     return a
   return data[stage + 'consenso'] || 'Conflito'
 }
+export function preScreenRemoved(r: Entry) {
+  return (
+    (r.data.preScreenRemoval === 'automation' ||
+      r.data.preScreenRemoval === 'other') &&
+    !!r.data.preScreenReason?.trim()
+  )
+}
 export function eligible(r: Entry, dual: boolean) {
   return (
     !r.data.duplicate &&
+    !preScreenRemoved(r) &&
     ['Incluir', 'Encaminhar dúvida'].includes(
       verdict(r.data, 'titulo', dual),
     ) &&
@@ -44,6 +52,7 @@ export function Review({
   const available = rows.filter(
     (r) =>
       !r.data.duplicate &&
+      !preScreenRemoved(r) &&
       (stage === 'titulo' ||
         ['Incluir', 'Encaminhar dúvida'].includes(
           verdict(r.data, 'titulo', dual),

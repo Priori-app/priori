@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const server = await preview({
@@ -144,16 +144,60 @@ async function run() {
   await decide('A', 'Incluir')
   await decide('B', 'Incluir')
   await app('prisma')
-  await file('SVG')
-  await file('PNG')
-  await wait('Relatórios incluídos · 1')
+  const diagram = page.locator('.prisma-print svg')
+  const model = label('Modelo PRISMA 2020')
+  for (const id of ['new-other', 'updated', 'updated-other', 'new']) {
+    await model.selectOption(id)
+    await saved()
+    await diagram.locator('[data-box="identified"]').waitFor()
+    assert.equal(
+      await diagram.locator('[data-box="other-identified"]').count(),
+      id.endsWith('-other') ? 1 : 0,
+    )
+    assert.equal(
+      await diagram.locator('[data-box="previous"]').count(),
+      id.startsWith('updated') ? 1 : 0,
+    )
+  }
+  const box = diagram.locator('[data-box="identified"]')
+  const original = await box.getAttribute('transform')
+  await label('Caixa do fluxograma').selectOption('identified')
+  await click('Direita')
+  await saved()
+  const moved = await box.getAttribute('transform')
+  assert.notEqual(moved, original)
+  await page.reload()
+  assert.equal(await box.getAttribute('transform'), moved)
+  await box.scrollIntoViewIfNeeded()
+  const figureBox = await box.boundingBox()
+  assert(figureBox)
+  await page.mouse.move(figureBox.x + 20, figureBox.y + 30)
+  await page.mouse.down()
+  await page.mouse.move(figureBox.x + 48, figureBox.y + 39, { steps: 4 })
+  await page.mouse.up()
+  await saved()
+  assert.notEqual(await box.getAttribute('transform'), moved)
+  await click('Restaurar layout')
+  await saved()
+  assert.equal(await box.getAttribute('transform'), original)
+  const svg = await readFile(await file('SVG'), 'utf8')
+  assert(svg.includes('viewBox=') && svg.includes('Novos estudos incluídos'))
+  const png = await readFile(await file('PNG'))
+  assert(png.readUInt32BE(16) >= 1440)
+  const json = JSON.parse(await readFile(await file('JSON'), 'utf8'))
+  assert.deepEqual(json.recent, { studies: 1, reports: 1 })
+  assert.equal(json.model, 'new')
+  const printed = await page.pdf()
+  assert.equal(printed.subarray(0, 5).toString(), '%PDF-')
+  await file('Motivos de exclusão JSON')
+  await wait('Novos relatórios incluídos · 1')
   await page.getByLabel('Edição manual').check()
   await saved()
   await label('Identificados').fill('-1')
   await wait('inteiros não negativos')
   await page.getByLabel('Edição manual').uncheck()
   await saved()
-  await wait('Relatórios incluídos · 1')
+  await wait('Novos relatórios incluídos · 1')
   await app('selecao?etapa=incluidos')
   await wait('1 relatórios')
   await file('Exportar decisões finais CSV')

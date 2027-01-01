@@ -12,3 +12,4 @@ Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo �
 | cp-05 | 2027-01-01 13:32 | 18 | Duplicates.tsx. Índices DOI, PMID e título, Jaccard e decisão humana. Fusão de campos, Levenshtein e lotes pendentes. | feat(cp-05): compara duplicatas e vincula relatos |
 | cp-06 | 2027-01-01 13:32 | 19 | Review.tsx. Consenso e recuperação locais. Sigilo servidor e paginação da seleção pendentes. | feat(cp-06): registra seleção em duas etapas |
 | cp-07 | 2027-01-01 13:33 | 20 | Prisma.tsx. Referência Lovable inacessível. Modelo para revisão nova por bases apenas, faltam outros fluxos, reconciliação e motivos detalhados. | feat(cp-07): audita rascunho PRISMA por registros |
+| cp-08 | 2027-01-01 13:34 | 21 | Extraction.tsx. RoB 2 preliminar e GRADE manual. Pendentes domínios específicos, avaliações múltiplas, validação de unidades e painéis. | feat(cp-08): vincula extração e julgamentos aos incluídos |

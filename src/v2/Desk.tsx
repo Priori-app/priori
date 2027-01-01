@@ -1,3 +1,4 @@
+import {Extraction} from './Extraction'
 import {Prisma} from './Prisma'
 import {Review} from './Review'
 import {Duplicates} from './Duplicates'
@@ -73,6 +74,7 @@ export default function Desk({owner}:{owner:string}){
 {route==='duplicatas'&&<Duplicates {...props}/> }
 {route==='triagem'&&<Review {...props}/> }
 {route==='prisma'&&<Prisma {...props}/> }
+{(route==='extracao'||route==='risco')&&<Extraction {...props}/> }
 {/* modules */}
  </div>}
  </section></div>

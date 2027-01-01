@@ -1,10 +1,12 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ClipboardList, Cloud, Eye, EyeOff, Users } from 'lucide-react'
-import { authError, cloudAuth, type AuthNotice } from '../lib/auth'
+import { authError, cloudAuth, localPreviewAvailable, type AuthNotice } from '../lib/auth'
+import { useAccessControl } from './AuthGate'
 
 const tabs = [
-  { id: 'entrar', label: 'Entrar', action: 'Entrar' },
-  { id: 'criar', label: 'Criar conta', action: 'Criar conta' },
+  { id: 'login', label: 'Entrar', action: 'Entrar' },
+  { id: 'cadastro', label: 'Criar conta', action: 'Criar conta' },
   { id: 'recuperar', label: 'Recuperar senha', action: 'Enviar link de recuperação' },
 ] as const
 type Tab = typeof tabs[number]
@@ -21,7 +23,10 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
   checking: boolean
   onRecovered: () => void
 }) {
-  const [tab, setTab] = useState<Tab>(tabs[0])
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { enablePreview } = useAccessControl()
+  const tab = tabs.find(item => item.id === params.get('modo')) ?? tabs[0]
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
@@ -32,12 +37,15 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
   const passwordInput = useRef<HTMLInputElement>(null)
   const tabList = useRef<HTMLDivElement>(null)
 
-  function selectTab(next: Tab) {
-    setTab(next)
+  useEffect(() => {
     setPassword('')
     setVisible(false)
     setNotice(null)
     setInvalid(undefined)
+  }, [tab.id])
+
+  function selectTab(next: Tab) {
+    setParams({ modo: next.id }, { replace: true })
   }
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -58,7 +66,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
       emailInput.current?.focus()
       return
     }
-    const changesPassword = recovering || tab.id === 'criar'
+    const changesPassword = recovering || tab.id === 'cadastro'
     if ((recovering || tab.id !== 'recuperar') && (!password || (changesPassword && password.length < 6))) {
       setInvalid('password')
       setNotice({ kind: 'error', text: changesPassword ? 'Use uma senha com pelo menos 6 caracteres.' : 'Informe sua senha.' })
@@ -81,7 +89,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
         setNotice(error ? { kind: 'error', text: authError(error) } : {
           kind: 'success', text: 'Se houver uma conta para este e-mail, você receberá um link de recuperação. Abra-o neste navegador.',
         })
-      } else if (tab.id === 'criar') {
+      } else if (tab.id === 'cadastro') {
         const { data, error } = await cloudAuth.signUp(recipient, password)
         setNotice(error ? { kind: 'error', text: authError(error) } : {
           kind: 'success', text: data.session ? 'Conta criada.' : 'Se o cadastro estiver disponível para este e-mail, você receberá um link de confirmação. Abra-o neste navegador.',
@@ -115,7 +123,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
   return <section className="login-layout" aria-labelledby="login-title">
     <div className="login-intro">
       <h1 id="login-title">Conta Priori</h1>
-      <p>Use as ferramentas de pesquisa diretamente neste navegador. A conta será usada para acessar recursos colaborativos em uma próxima etapa.</p>
+      <p>Crie uma conta gratuita para editar, importar e exportar nas ferramentas de pesquisa. Recursos colaborativos estão previstos para uma próxima etapa.</p>
       <h2>Recursos planejados</h2>
       <ul>{future.map(({ Icon, label }) => <li key={label}><Icon aria-hidden="true" />{label}</li>)}</ul>
     </div>
@@ -131,7 +139,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
       {!signedIn && <div id="account-form-panel" role={recovering ? undefined : 'tabpanel'} aria-labelledby={recovering ? undefined : 'tab-' + tab.id}>
         <form className="stack" onSubmit={submit} noValidate>
           {!recovering && <label>E-mail
-            <input ref={emailInput} type="email" autoComplete={tab.id === 'entrar' ? 'username' : 'email'} value={address}
+            <input ref={emailInput} type="email" autoComplete={tab.id === 'login' ? 'username' : 'email'} value={address}
               onChange={event => { setAddress(event.target.value); setInvalid(undefined) }} disabled={disabled} required
               aria-invalid={invalid === 'email'} aria-describedby={invalid === 'email' ? 'auth-feedback' : undefined} placeholder="voce@exemplo.com" />
           </label>}
@@ -140,7 +148,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
               <input id="account-password" ref={passwordInput} type={visible ? 'text' : 'password'} value={password}
                 onChange={event => { setPassword(event.target.value); setInvalid(undefined) }} disabled={disabled} required
                 aria-invalid={invalid === 'password'} aria-describedby={invalid === 'password' ? 'auth-feedback' : undefined}
-                autoComplete={!recovering && tab.id === 'entrar' ? 'current-password' : 'new-password'} />
+                autoComplete={!recovering && tab.id === 'login' ? 'current-password' : 'new-password'} />
               <button type="button" className="icon-button" aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
                 disabled={disabled} onClick={() => setVisible(!visible)}>{visible ? <EyeOff /> : <Eye />}</button>
             </div>
@@ -152,11 +160,15 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
       </div>}
       {feedback && <p id="auth-feedback" role={feedback.kind === 'error' ? 'alert' : 'status'}
         className={'auth-feedback ' + feedback.kind}>{feedback.text}</p>}
-      {!recovering && !signedIn && tab.id === 'entrar' && cloudAuth?.googleEnabled &&
+      {!recovering && !signedIn && tab.id === 'login' && cloudAuth?.googleEnabled &&
         <button type="button" className="button google-login" disabled={disabled} onClick={() => void continueWithGoogle()}>Continuar com Google</button>}
-      <a className="guest-link" href="#/ferramentas">
-        {email ? 'Ir para as ferramentas' : 'Continuar sem conta (usar no navegador)'} <ArrowRight aria-hidden="true" />
-      </a>
+      {localPreviewAvailable && <button className="button" type="button" onClick={() => {
+        enablePreview()
+        navigate('/painel')
+      }}>Explorar em modo de prévia (testes locais)</button>}
+      <Link className="guest-link" to={email ? '/painel' : '/ferramentas'}>
+        {email ? 'Abrir meu painel' : 'Ver ferramentas em modo leitura'} <ArrowRight aria-hidden="true" />
+      </Link>
     </div>
   </section>
 }

@@ -1,7 +1,7 @@
 export type Mode = 'PICO' | 'PECO' | 'Livre'
 export type Database = 'PubMed' | 'Scopus' | 'Embase' | 'BVS/LILACS'
 type Term = { text: string; descriptor: boolean }
-export type Block = { label: string; terms: Term[] }
+export type Block = { label: string; terms: Term[]; included?: boolean }
 export type Draft = { mode: Mode; database: Database; blocks: Block[] }
 export const databases: Database[] = ['PubMed', 'Scopus', 'Embase', 'BVS/LILACS']
 export const modes: Mode[] = ['PICO', 'PECO', 'Livre']
@@ -18,12 +18,13 @@ export function readDraft(value: unknown): Draft | null {
   const draft = value as Draft
   if (!modes.includes(draft.mode) || !databases.includes(draft.database) || !Array.isArray(draft.blocks)
     || !draft.blocks.every(block => block && typeof block.label === 'string' && Array.isArray(block.terms)
+      && (block.included === undefined || typeof block.included === 'boolean')
       && block.terms.every(term => term && typeof term.text === 'string' && typeof term.descriptor === 'boolean'))) return null
   return draft
 }
 
 export function searchString(draft: Draft): string {
-  return draft.blocks.map(block => {
+  return draft.blocks.filter(block => block.included !== false).map(block => {
     const terms = block.terms.flatMap(term => {
       const clean = term.text.replace(/["'‘’“”]/g, ' ').replace(/\s+/g, ' ').trim()
       if (!clean) return []

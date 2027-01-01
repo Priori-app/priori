@@ -12,6 +12,8 @@ export type Article = Record<Column, string> & {
   id: string; decision: Decision; reason: string; example: boolean
 }
 
+export type DecisionChange = Pick<Article, 'id' | 'decision' | 'reason'>
+
 export function article(title: string): Article {
   return { id: crypto.randomUUID(), title, abstract: '', year: '', author: '', doi: '', decision: 'pending', reason: '', example: false }
 }
@@ -129,5 +131,12 @@ export function exampleArticles(): Article[] {
     ['Uso de dapagliflozina em diabetes tipo 2', 'Resumo fictício sem detalhes suficientes sobre o grupo de comparação.', '2024'],
     ['Risco cardiometabólico em adolescentes', 'Estudo fictício transversal de prevalência em população pediátrica.', '2022'],
     ['Inibidores de SGLT2 e eventos cardiovasculares', 'Ensaio fictício controlado por placebo com desfecho cardiovascular composto.', '2025'],
-  ].map(([title, abstract, year], i) => ({ ...article(title), abstract, year, author: 'Revista fictícia ' + (i + 1), example: true }))
+  ].map(([title, abstract, year], i) => ({ id: 'priori-exemplo-v1-' + (i + 1), title, abstract, year, author: 'Revista fictícia ' + (i + 1), doi: '', decision: 'pending', reason: '', example: true }))
+}
+
+export function missingExamples(items: Article[]): Article[] {
+  const ids = new Set(items.map(item => item.id))
+  // Versões anteriores atribuíam um UUID a cada exemplo.
+  const legacyTitles = new Set(items.filter(item => item.example).map(item => item.title))
+  return exampleArticles().filter(item => !ids.has(item.id) && !legacyTitles.has(item.title))
 }

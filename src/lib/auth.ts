@@ -22,6 +22,7 @@ function configuredClient() {
   }
 }
 
+export const localPreviewAvailable = !url && !key
 const client = configuredClient()
 const recoveryKey = 'priori:auth:password-recovery'
 let recoveryUser: string | null = null
@@ -39,7 +40,8 @@ function redirectTo() {
   return location.origin + location.pathname
 }
 
-export type AuthState = { email: string | null; recovering: boolean }
+export type AuthState = { email: string | null; recovering: boolean; expiresAt: number }
+export const signedOut: AuthState = { email: null, recovering: false, expiresAt: 0 }
 export type AuthNotice = { kind: 'error' | 'success'; text: string }
 
 export function authError(error: AuthError) {
@@ -74,12 +76,46 @@ export const cloudAuth = client ? {
   },
 
   subscribe(listener: (state: AuthState) => void) {
+    let revision = 0
+    let rememberedToken = ''
+    let verifiedEmail: string | null = null
     const { data } = client.onAuthStateChange((event, session) => {
+      const current = ++revision
       if (event === 'PASSWORD_RECOVERY' && session) setRecoveryUser(session.user.id)
-      if (event === 'SIGNED_OUT') setRecoveryUser(null)
-      listener({ email: session?.user.email ?? null, recovering: Boolean(session && session.user.id === recoveryUser) })
+      if (!session || event === 'SIGNED_OUT') {
+        setRecoveryUser(null)
+        rememberedToken = ''
+        verifiedEmail = null
+        listener(signedOut)
+        return
+      }
+      const { access_token: token, user, expires_at: expiresAt = 0 } = session
+      const publish = (email: string | null) => listener(email ? {
+        email, recovering: user.id === recoveryUser, expiresAt,
+      } : signedOut)
+      if (verifiedEmail && rememberedToken === token) {
+        publish(verifiedEmail)
+        return
+      }
+      // A sessão do armazenamento só libera a edição após validação no Supabase.
+      // Execute fora do callback síncrono do SDK para evitar disputa pelo lock de Auth.
+      window.setTimeout(async () => {
+        if (revision !== current) return
+        try {
+          const { data: verified, error } = await client.getUser(token)
+          if (revision !== current) return
+          verifiedEmail = !error && verified.user?.id === user.id ? verified.user.email ?? null : null
+          rememberedToken = verifiedEmail ? token : ''
+          publish(verifiedEmail)
+        } catch {
+          if (revision === current) publish(null)
+        }
+      }, 0)
     })
-    return () => data.subscription.unsubscribe()
+    return () => {
+      revision++
+      data.subscription.unsubscribe()
+    }
   },
 
   finishRedirect() {
@@ -88,7 +124,7 @@ export const cloudAuth = client ? {
     const code = current.searchParams.get('code')
     const fragment = new URLSearchParams(current.hash.slice(1))
     const failed = current.searchParams.has('error') || fragment.has('error')
-    if (!code && !failed) return null
+    if (!code && !failed) return redirectResult ?? null
 
     redirectResult ??= (async () => {
       const invalid: AuthNotice = { kind: 'error', text: 'O link de autenticação falhou ou expirou. Solicite outro e abra-o no mesmo navegador.' }
@@ -107,7 +143,6 @@ export const cloudAuth = client ? {
   cleanRedirect() {
     const current = new URL(location.href)
     for (const field of ['code', 'error', 'error_code', 'error_description']) current.searchParams.delete(field)
-    current.hash = '/entrar'
     history.replaceState(history.state, '', current)
   },
 } : null

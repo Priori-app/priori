@@ -47,7 +47,10 @@ export function Services() {
     {services.length > 0 && <section className="stack"><h2>Serviços</h2><OfferGrid offers={services} /></section>}
     {kits.length > 0 && <section className="stack"><h2>Kits Digitais</h2><OfferGrid offers={kits} /></section>}
     {!services.length && !kits.length && <p className="empty">Nenhuma oferta nesta categoria.</p>}
-    <Integrity />
+<h2>Amostras de estrutura dos kits</h2>{site.samples.map(sample=><p key={sample} className="mono panel">{sample}</p>)}
+<h2>Equipe</h2><p>{site.team.join(' · ')||'Perfis ainda não publicados.'}</p>
+<h2>Planos em avaliação</h2><div className="overflow-region"><table><tbody>{site.plans.map(([name,info])=><tr key={name}><th>{name}</th><td>{info}</td></tr>)}</tbody></table></div><p>Sem cobrança ou contratação de planos.</p>
+<Integrity />
   </section>
 }
 
@@ -58,7 +61,10 @@ const steps = [
 ]
 
 export function Projects() {
-  const application = externalUrl(site.application)
+  const application = !site.projectsAreExamples && externalUrl(site.application)
+const [filters,setFilters]=useState<Record<string,string>>({})
+const fields=['topic','design','status'] as const
+const visible=site.projects.filter(p=>fields.every(k=>!filters[k]||filters[k]===p[k]))
   return <section className="stack page-section">
     <div className="page-heading"><h1>Projetos &amp; Seleção</h1><p>Encontre pesquisas colaborativas e veja como participar da equipe.</p></div>
     <div className="panel stack">
@@ -69,7 +75,10 @@ export function Projects() {
       </li>)}</ol>
     </div>
     <div className="section-head"><div><h2>Projetos de pesquisa</h2>{site.projectsAreExamples && <p>Projetos fictícios para demonstração.</p>}</div></div>
-    <div className="card-grid">{site.projects.map(project => <article className="panel offer" key={project.topic}>
+    <div className="field-grid">{fields.map((k,i)=><label key={k}>{['Área temática','Método','Status'][i]}<select onChange={e=>setFilters({...filters,[k]:e.target.value})}><option value="">Todos</option>{[...new Set(site.projects.map(p=>p[k]))].map(v=><option key={v}>{v}</option>)}</select></label>)}</div>
+<p>O perfil na área de trabalho é privado. Nenhum dado é enviado automaticamente. {application?'Preencha o formulário externo para se candidatar.':'Candidaturas indisponíveis.'}</p>
+<Integrity/>
+<div className="card-grid">{visible.map(project => <article className="panel offer" key={project.topic}>
       <span className={'pill ' + (project.status === 'Aberto' ? 'accent-pill' : '')}>{project.status}</span>
       <h3>{project.topic}</h3>
       <p className="muted">{project.design} · {project.stage}</p>

@@ -74,7 +74,7 @@ function parse(text: string, separator: string): string[][] {
   return rows
 }
 
-export function parseCsv(source: string): string[][] {
+export function parseCsv(source: string, limit = maxArticles): string[][] {
   const text = source.replace(/^\uFEFF/, '')
   // Detecta o delimitador pelo primeiro registro lógico, ignorando campos entre aspas.
   const counts = new Map([ [',', 0], [';', 0], ['\t', 0] ])
@@ -90,7 +90,7 @@ export function parseCsv(source: string): string[][] {
   const [delimiter] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
   const rows = parse(text, delimiter)
   if (rows.length < 2) throw new Error('O CSV precisa de uma linha de cabeçalho e pelo menos um registro.')
-  if (rows.length - 1 > maxArticles) throw new Error('O CSV aceita até 5.000 registros por importação.')
+  if (rows.length - 1 > limit) throw new Error('Limite de registros excedido: '+limit)
   if (rows.some(row => row.length !== rows[0].length)) throw new Error('O CSV contém linhas com uma quantidade diferente de colunas.')
   return rows
 }

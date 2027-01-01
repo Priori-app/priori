@@ -1,0 +1,3 @@
+# Priori IA
+
+Somente modo manual disponível. Nenhuma chamada remota. O Worker é um contrato desativado. Em ambiente isolado, exigir origem autorizada, JWT validado, associação ao projeto, limite por usuário e orçamento de tokens. Mostrar finalidade e trechos antes do consentimento. Restringir corpo, tempo de processamento e resposta, permitir cancelamento. Nunca registrar conteúdo sensível. Segredos somente no Worker. Tratar PDFs como dados não confiáveis. Exigir documento, página e citação verificável ou evidência insuficiente. Aceite humano explícito antes de aproveitar sugestões. Estatísticas e exclusão ficam fora do contrato.

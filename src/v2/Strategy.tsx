@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Form, type Props } from './Desk'
 import { snapshot } from '../lib/storage'
 import { download } from '../lib/browser'
@@ -66,6 +67,7 @@ export function balanced(s: string) {
   return !depth
 }
 export function Strategy({ p, patch, save }: Props) {
+  const [copyStatus, setCopyStatus] = useState('')
   const mode = Object.hasOwn(templates, p.data.modelo) ? p.data.modelo : 'PICO'
   const blocks = (templates[mode] || templates.PICO).split('|')
   const selected = bases.filter((b) => p.data['base' + b] !== 'off')
@@ -108,9 +110,9 @@ export function Strategy({ p, patch, save }: Props) {
         </select>
       </label>
       <p>
-        Um termo por linha. Sugestão inicial — confirme nos portais oficiais
-        MeSH/DeCS/Emtree. PT diabetes mellitus, EN diabetes mellitus, ES
-        diabetes mellitus.
+        Insira um termo por linha. OR combina termos do mesmo bloco e AND
+        combina blocos diferentes. Verifique os descritores nos portais
+        oficiais. Exemplo fixo de termo: diabetes mellitus.
       </p>
       {blocks.map((k) => (
         <div key={k} className="panel stack">
@@ -159,7 +161,9 @@ export function Strategy({ p, patch, save }: Props) {
       {selected.map((b) => (
         <details key={b}>
           <summary>{b}</summary>
-          <pre>{generate(b)}</pre>
+          <pre>
+            {current[b] || 'Preencha um bloco para gerar a estratégia.'}
+          </pre>
           <label>
             Edição avançada · substitui a sugestão
             <textarea
@@ -171,6 +175,21 @@ export function Strategy({ p, patch, save }: Props) {
         </details>
       ))}
       <div className="cluster">
+        <button
+          className="button"
+          disabled={!Object.values(current).some(Boolean)}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(body)
+              setCopyStatus('Estratégias copiadas.')
+            } catch {
+              setCopyStatus('A cópia falhou. Use a exportação em texto.')
+            }
+          }}
+        >
+          Copiar estratégias
+        </button>
+        <span role="status">{copyStatus}</span>
         <button
           className="button"
           onClick={() => download(body, 'buscas.txt', 'text/plain')}

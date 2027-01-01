@@ -121,6 +121,12 @@ export function Extraction({ p, save }: Props) {
             {outcome || 'Desfecho pendente'} · Confira a versão e o desenho no
             manual oficial antes de julgar.
           </p>
+          {instrument !== 'RoB 2' && (
+            <p className="note">
+              Registro genérico de julgamento. O instrumento completo não está
+              implementado.
+            </p>
+          )}
           {instrument === 'RoB 2' && (
             <>
               <p>Ensaios paralelos randomizados individualmente · 2019</p>

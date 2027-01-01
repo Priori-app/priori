@@ -71,11 +71,29 @@ export function Documents({ p, save, patch }: Props) {
   const data = Object.fromEntries(names.map((k) => [k, p.data[k] ?? '']))
   return (
     <>
-      <Form
-        data={p.data}
-        change={patch}
-        names={[...names, 'Justificativa da versão']}
-      />
+      {(section === 'Protocolo'
+        ? [
+            { title: 'Pergunta e justificativa', fields: names.slice(0, 3) },
+            { title: 'Desenho e métodos', fields: names.slice(3, 9) },
+            {
+              title: 'Planejamento e versão',
+              fields: [...names.slice(9), 'Justificativa da versão'],
+            },
+          ]
+        : [
+            { title: 'Título e resumo', fields: names.slice(0, 2) },
+            { title: 'Estrutura IMRaD', fields: names.slice(2, 6) },
+            {
+              title: 'Conclusão, referências e versão',
+              fields: [...names.slice(6), 'Justificativa da versão'],
+            },
+          ]
+      ).map(({ title, fields }) => (
+        <section className="panel stack" key={title}>
+          <h2>{title}</h2>
+          <Form data={p.data} change={patch} names={fields} />
+        </section>
+      ))}
       <div className="cluster">
         <button
           className="button primary"

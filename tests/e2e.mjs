@@ -1,5 +1,7 @@
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import path from 'node:path'
 import assert from 'node:assert/strict'
 const server = await preview({
   preview: { port: 4177, strictPort: true, host: '127.0.0.1' },
@@ -48,6 +50,7 @@ async function upload(name, text) {
   await saved()
 }
 async function create(title) {
+  await app('projetos?novo=1')
   await label('Título provisório').fill(title)
   await click('Criar projeto')
   await saved()
@@ -72,6 +75,7 @@ async function run() {
     await saved()
   }
   await app('biblioteca')
+  await label('Base de origem').fill('PubMed')
   await upload('a.csv', 'Title,DOI\nAlpha,10.1000/test')
   const pdf = await page.pdf()
   const external = []
@@ -84,14 +88,11 @@ async function run() {
   await page.getByText('Alpha', { exact: true }).first().click()
   await page.getByText('PDF e notas locais').first().click()
   page.once('dialog', (d) => d.accept())
-  await page
-    .getByLabel('Anexar ou substituir')
-    .first()
-    .setInputFiles({
-      name: 'exemplo.pdf',
-      mimeType: 'application/pdf',
-      buffer: pdf,
-    })
+  await page.getByLabel('Anexar ou substituir').first().setInputFiles({
+    name: 'exemplo.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdf,
+  })
   await page.waitForFunction(
     () => document.querySelector('.desk canvas')?.width > 300,
   )
@@ -117,6 +118,7 @@ async function run() {
     console.log('PDF OK')
     return
   }
+  await label('Base de origem').fill('Embase')
   await upload('b.ris', 'TY  - JOUR\nTI  - Alpha\nDO  - 10.1000/test\nER  -\n')
   await app('duplicatas')
   await click('Manter primeiro e retirar duplicata')
@@ -134,13 +136,27 @@ async function run() {
   await decide('B', 'Excluir')
   await wait('Resultado: Conflito')
   await decide('consenso', 'Incluir')
-  await label('Etapa').selectOption('texto')
+  await page
+    .getByRole('link', { name: 'Textos completos', exact: true })
+    .click()
   await label('Recuperação').selectOption('Recuperado')
   await saved()
   await decide('A', 'Incluir')
   await decide('B', 'Incluir')
   await app('prisma')
   await file('SVG')
+  await file('PNG')
+  await wait('Relatórios incluídos · 1')
+  await page.getByLabel('Edição manual').check()
+  await saved()
+  await label('Identificados').fill('-1')
+  await wait('inteiros não negativos')
+  await page.getByLabel('Edição manual').uncheck()
+  await saved()
+  await wait('Relatórios incluídos · 1')
+  await app('selecao?etapa=incluidos')
+  await wait('1 relatórios')
+  await file('Exportar decisões finais CSV')
   await app('extracao')
   await label('Desfecho').fill('Sintético')
   await saved()
@@ -168,7 +184,7 @@ async function run() {
   await page.reload()
   await wait('CSV numérico')
   const backup = await file('Exportar projeto JSON')
-  await app('inicio')
+  await app('configuracoes')
   await page.getByLabel('Restaurar JSON').setInputFiles(backup)
   await page.waitForFunction(() =>
     document
@@ -177,7 +193,9 @@ async function run() {
   )
   await app('stats')
   await wait('CSV numérico')
-  for (const width of [375, 1366]) {
+  const screenshotDir = process.env.PRIORI_SCREENSHOTS
+  if (screenshotDir) await mkdir(screenshotDir, { recursive: true })
+  for (const width of [375, 768, 1024, 1366, 1920]) {
     await page.setViewportSize({ width, height: 820 })
     for (const route of [
       '',
@@ -186,6 +204,7 @@ async function run() {
       'projetos',
       'entrar',
       'privacidade',
+      'app/selecao?etapa=fluxograma',
       'termos',
       'painel',
       'ferramentas',
@@ -196,9 +215,79 @@ async function run() {
         .map((r) => 'app/' + r),
     ]) {
       await go(route)
-      await size(route)
+      await size(width + ':' + route)
+      if (!route && width >= 768)
+        assert.equal(
+          await page
+            .getByRole('button', { name: 'Menu', exact: true })
+            .isVisible(),
+          false,
+        )
+      if (route === 'app/inicio' && width >= 900)
+        assert.equal(
+          await page
+            .getByRole('button', { name: 'Módulos da pesquisa', exact: true })
+            .isVisible(),
+          false,
+        )
+      if (
+        screenshotDir &&
+        [375, 1366].includes(width) &&
+        ['', 'app/inicio', 'app/selecao?etapa=fluxograma'].includes(route)
+      )
+        await page.screenshot({
+          path: path.join(
+            screenshotDir,
+            (route.includes('fluxograma')
+              ? 'prisma'
+              : route
+                ? 'painel'
+                : 'home') +
+              '-' +
+              width +
+              '.png',
+          ),
+          fullPage: true,
+        })
     }
   }
+  await page.setViewportSize({ width: 375, height: 820 })
+  await go('')
+  await page.getByRole('button', { name: 'Menu', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('link', { name: 'Serviços & Kits' })
+    .click()
+  await wait('Contato em breve')
+  assert.equal(await page.locator('a[href^="https://wa.me"]').count(), 0)
+  await go('projetos')
+  await wait('Não há oportunidades de pesquisa abertas')
+  await click('Ativar tema escuro')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  await size('dark:projetos')
+  await app('inicio')
+  await size('dark:inicio')
+  await click('Ativar tema claro')
+  await app('projetos')
+  const archived = page.locator('article').filter({
+    has: page.getByRole('heading', {
+      name: 'Sintético (cópia)',
+      exact: true,
+    }),
+  })
+  await archived
+    .getByRole('button', { name: 'Arquivar projeto', exact: true })
+    .click()
+  await saved()
+  await page.reload()
+  await archived
+    .getByRole('button', { name: 'Restaurar projeto arquivado' })
+    .click()
+  await saved()
+  await label('Projeto ativo').selectOption({ label: 'Sintético' })
+  await app('stats')
+  await wait('CSV numérico')
   await go('academy')
   await click('População')
   await wait('Resposta correta')
@@ -209,6 +298,7 @@ async function run() {
   await app('inicio')
   await create('Volume')
   await app('biblioteca')
+  assert.equal(await page.getByText(/\b0 registros\b/).count(), 1)
   console.time('CSV')
   await upload(
     'volume.csv',

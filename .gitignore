@@ -5,3 +5,7 @@ coverage/
 *.local
 work/
 outputs/
+
+.env
+.env.*
+!.env.example

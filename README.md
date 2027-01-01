@@ -36,6 +36,19 @@ Os links comerciais e de candidatura começam em branco. Os controles correspond
 
 Referência metodológica: [Cochrane Handbook, capítulo 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
 
+## Ativar a conta opcional no Supabase
+
+As ferramentas e seus dados locais continuam disponíveis sem conta. Projetos em nuvem, histórico sincronizado e candidatura integrada dependem de uma etapa posterior.
+
+1. Entre no [painel do Supabase](https://supabase.com/dashboard), selecione **New project**, escolha ou crie uma organização no plano **Free**, informe o nome do projeto e escolha a região. Defina e guarde a senha do banco no painel. Aguarde a criação do projeto.
+2. Em **Connect** ou **Project Settings → API Keys**, copie a URL do projeto (por exemplo, `https://seu-projeto.supabase.co`) para `VITE_SUPABASE_URL`. Copie a chave pública **Publishable** ou a chave pública legada **anon** para `VITE_SUPABASE_ANON_KEY`. As variáveis com prefixo `VITE_` são incorporadas à aplicação pública. [Chaves de API do Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
+3. Em **Authentication → Sign In / Providers**, habilite **Email** e permita novos cadastros se quiser oferecer a aba Criar conta. Para confirmar e-mails no cadastro, mantenha **Confirm email** ativo. Configure **Authentication → SMTP Settings** com seu provedor para entregar confirmações e recuperações a usuários externos. [Autenticação por senha](https://supabase.com/docs/guides/auth/passwords) · [SMTP personalizado](https://supabase.com/docs/guides/auth/auth-smtp)
+4. Em **Authentication → URL Configuration**, defina **Site URL** como a URL raiz de produção (por exemplo, `https://priori.pages.dev/`). Adicione a mesma URL em **Redirect URLs**. Para testar, adicione também `http://localhost:5173/` ou a URL exata usada em seu ambiente. O retorno chega à raiz e a aplicação abre `#/entrar`. Abra links de confirmação e recuperação no navegador em que foram solicitados. [URLs de retorno](https://supabase.com/docs/guides/auth/redirect-urls) · [Fluxo PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+5. Localmente, copie `.env.example` para `.env.local`, preencha as duas variáveis públicas e reinicie o Vite. No **Cloudflare Pages**, adicione as duas variáveis em **Settings → Variables and Secrets** para o ambiente de produção, e também para preview se desejar. Em **Workers Builds**, adicione-as nas variáveis de **Build** em **Settings → Build**, e não nas variáveis de execução do Worker. Gere um novo build após editar as variáveis. Para envio direto de `dist`, configure-as antes de rodar `npm run build` localmente. [Configuração do Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Configuração do Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+6. Para habilitar **Continuar com Google**, cadastre um cliente OAuth do Google, configure o callback exibido pelo Supabase e habilite o provedor **Google** no Supabase. Defina `VITE_SUPABASE_GOOGLE_ENABLED=true` no ambiente de build e publique novamente. [Login com Google no Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+Se as duas variáveis públicas estiverem ausentes, a aplicação continua funcionando como site estático e a tela de conta informa que a autenticação ainda não foi ativada.
+
 ## Publicar na Cloudflare
 
 ### Pages
@@ -50,4 +63,4 @@ O `wrangler.jsonc` aponta para `dist`. Já autenticado na Cloudflare, rode `npm 
 
 [Configuração de Static Assets](https://developers.cloudflare.com/workers/static-assets/binding/)
 
-A Fase 1 inteira roda no cliente. O futuro Supabase Auth/Postgres pertence à Fase 2.
+A aplicação é hospedada como arquivos estáticos. Quando ativada, a conta usa o Supabase Auth diretamente do navegador. Os dados das ferramentas continuam locais.

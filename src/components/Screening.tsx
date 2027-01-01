@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, ChevronLeft, ChevronRight, FileUp, FlaskConical, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ChevronLeft, ChevronRight, FileUp, FlaskConical, Plus, Trash2 } from 'lucide-react'
 import { download, keys, readLocal, writeLocal } from '../lib/browser'
 import { article, columns, exampleArticles, exportCsv, labels, maxArticles, normalized, parseCsv, readArticles, reasons, suggestedMapping, type Article, type Decision } from '../lib/screening'
 
@@ -9,6 +9,7 @@ const filters = ['all', 'pending', 'include', 'exclude', 'maybe'] as const
 export function Screening({ onSave }: { onSave: () => void }) {
   const [items, setItems] = useState(() => readArticles(readLocal(keys.screening)) ?? [])
   const [draft, setDraft] = useState('')
+  const [pasting, setPasting] = useState(false)
   const [filter, setFilter] = useState<typeof filters[number]>('all')
   const [query, setQuery] = useState('')
   const [active, setActive] = useState<string>()
@@ -138,13 +139,14 @@ export function Screening({ onSave }: { onSave: () => void }) {
       {[...exclusions].map(([reason, count]) => <li key={reason}>{reason} <strong className="mono">{number.format(count)}</strong></li>)}
     </ul></div>}
     <div className="panel stack compact">
-      <div className="cluster">
-        <label className="button file-button"><FileUp /> Importar CSV<input type="file" accept=".csv,text/csv" onChange={event => {
+      <div className="cluster screening-actions">
+        <div className="cluster"><label className="button file-button"><FileUp /> Importar CSV<input type="file" accept=".csv,text/csv" onChange={event => {
           const file = event.target.files?.[0]
           if (file) void importFile(file, 'csv')
           event.target.value = ''
         }} /></label>
-        <label className="button file-button"><FileUp /> Importar JSON<input type="file" accept=".json,application/json" onChange={event => {
+        <button className="button" aria-expanded={pasting} aria-controls="screening-paste" onClick={() => setPasting(!pasting)}><Plus /> Colar lista manual</button></div>
+        <div className="cluster"><label className="button file-button"><FileUp /> Restaurar JSON<input type="file" accept=".json,application/json" onChange={event => {
           const file = event.target.files?.[0]
           if (file) void importFile(file, 'json')
           event.target.value = ''
@@ -153,7 +155,7 @@ export function Screening({ onSave }: { onSave: () => void }) {
         <button className="button" disabled={!items.length} onClick={() => download(JSON.stringify({ version: 1, articles: items }, null, 2), 'priori-triagem-backup.json', 'application/json')}><ArrowDownToLine /> Backup JSON</button>
         <button className="button" disabled={!items.length} onClick={() => {
           if (window.confirm('Limpar todos os artigos e decisões de triagem deste navegador?')) save([], 'Triagem limpa.')
-        }}><Trash2 /> Limpar dados</button>
+        }}><Trash2 /> Limpar dados</button></div>
       </div>
       {csv && <div className="stack">
         <h3>Mapear colunas do CSV</h3>
@@ -167,13 +169,16 @@ export function Screening({ onSave }: { onSave: () => void }) {
         </div>
         <div className="cluster"><button className="button primary" disabled={mapping.title < 0} onClick={importMapped}>Adicionar artigos</button><button className="button" onClick={() => setCsv(undefined)}>Cancelar</button></div>
       </div>}
-      <details><summary>Colar lista manual</summary><div className="stack paste">
+      <div id="screening-paste" hidden={!pasting}><div className="stack paste">
         <label>Um título por linha<textarea value={draft} onChange={event => setDraft(event.target.value)} rows={4} /></label>
         <button className="button" disabled={!draft.trim()} onClick={() => {
           const titles = draft.split(/\r?\n|\r/).map(line => line.trim()).filter(Boolean)
-          if (append(titles.map(article))) setDraft('')
+          if (append(titles.map(article))) {
+            setDraft('')
+            setPasting(false)
+          }
         }}>Adicionar lista</button>
-      </div></details>
+      </div></div>
       <p className="status-text" role="status">{message}</p>
     </div>
     <div className="panel stack">

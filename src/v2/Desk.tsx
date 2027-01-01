@@ -1,3 +1,5 @@
+import {lazy} from 'react'
+const Analysis=lazy(()=>import('./Analysis').then(m=>({default:m.Analysis})))
 import {Extraction} from './Extraction'
 import {Prisma} from './Prisma'
 import {Review} from './Review'
@@ -75,6 +77,7 @@ export default function Desk({owner}:{owner:string}){
 {route==='triagem'&&<Review {...props}/> }
 {route==='prisma'&&<Prisma {...props}/> }
 {(route==='extracao'||route==='risco')&&<Extraction {...props}/> }
+{route==='stats'&&<Analysis {...props}/>}
 {/* modules */}
  </div>}
  </section></div>

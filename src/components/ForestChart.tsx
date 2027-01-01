@@ -27,10 +27,10 @@ export function ForestChart({ draft, studies, result, scale, svgRef }: {
   svgRef: Ref<SVGSVGElement>
 }) {
   const dark = draft.darkExport
-  const ink = dark ? '#F1F5F9' : '#0F172A'
-  const muted = dark ? '#CBD5E1' : '#475569'
-  const teal = dark ? '#2DD4BF' : '#0F766E'
-  const rule = dark ? '#334155' : '#CBD5E1'
+  const ink = dark ? '#EDEDEC' : '#18181B'
+  const muted = dark ? '#A1A1AA' : '#52525B'
+  const accent = dark ? '#7DA6CC' : '#1E3A5F'
+  const rule = dark ? '#2D2D30' : '#E5E2DC'
   const width = 1190
   const chartLeft = 395
   const chartRight = 785
@@ -70,7 +70,7 @@ export function ForestChart({ draft, studies, result, scale, svgRef }: {
     width={width} height={height} role="img" aria-label="Forest plot com estimativas, intervalos de confiança e efeito combinado"
     fontFamily="'JetBrains Mono Variable', 'DejaVu Sans Mono', Consolas, monospace" fontSize="13" fill={ink}>
     <title>{draft.title || 'Forest plot'}</title>
-    <rect width={width} height={height} fill={dark ? '#111827' : '#FFFFFF'} />
+    <rect width={width} height={height} fill={dark ? '#1B1B1D' : '#FFFFFF'} />
     <text x="26" y="35" fontFamily="Arial, sans-serif" fontSize="22" fontWeight="700">{clip(draft.title || 'Forest plot', 90)}</text>
     <text x="26" y="59" fill={muted}>{clip((draft.example && !draft.subtitle.includes('Exemplo fictício') ? 'Exemplo fictício · ' : '') + draft.subtitle, 135)}</text>
     <g fill={muted} fontWeight="700">
@@ -82,7 +82,7 @@ export function ForestChart({ draft, studies, result, scale, svgRef }: {
     </g>
     <path d={'M26 111H1164 M26 ' + (pooledY - 24) + 'H1164'} stroke={rule} />
     <line x1={nullX} x2={nullX} y1="113" y2={axisY} stroke={ink} />
-    <line x1={combinedX} x2={combinedX} y1="113" y2={axisY} stroke={teal} strokeDasharray="4 4" />
+    <line x1={combinedX} x2={combinedX} y1="113" y2={axisY} stroke={accent} strokeDasharray="4 4" />
     {studies.map(({ name, data, effect }, i) => {
       const y = first + rowHeight * i
       const side = 15 * Math.sqrt(result.weights[i] / maxWeight)
@@ -93,7 +93,7 @@ export function ForestChart({ draft, studies, result, scale, svgRef }: {
         <text x="26" y={y + 4}>{clip(name, 23)}</text>
         <text x="232" y={y + 4}>{clip(data, 20)}</text>
         <path d={'M' + left + ' ' + y + 'H' + right + ' M' + left + ' ' + (y - 4) + 'v8 M' + right + ' ' + (y - 4) + 'v8'} stroke={ink} strokeWidth="1.4" />
-        <rect x={position(effect.value) - side / 2} y={y - side / 2} width={side} height={side} fill={teal} />
+        <rect x={position(effect.value) - side / 2} y={y - side / 2} width={side} height={side} fill={accent} />
         <text x="884" y={y + 4} textAnchor="end">{formatValue(effect.value)}</text>
         <text x="1100" y={y + 4} textAnchor="end">{intervalText(effect)}</text>
         <text x="1164" y={y + 4} textAnchor="end">{formatValue(100 * result.weights[i])}</text>
@@ -101,12 +101,12 @@ export function ForestChart({ draft, studies, result, scale, svgRef }: {
     })}
     <g fontWeight="700">
       <text x="26" y={pooledY + 4}>{modelLabel}</text>
-      <polygon fill={teal} points={[
+      <polygon fill={accent} points={[
         [position(result.pooled.lower), pooledY], [combinedX, pooledY - 10],
         [position(result.pooled.upper), pooledY], [combinedX, pooledY + 10],
       ].map(point => point.join(',')).join(' ')} />
       <line x1={combinedX} x2={combinedX} y1={pooledY - 9} y2={pooledY + 9}
-        stroke={dark ? '#111827' : '#FFFFFF'} strokeDasharray="3 3" />
+        stroke={dark ? '#1B1B1D' : '#FFFFFF'} strokeDasharray="3 3" />
       <text x="884" y={pooledY + 4} textAnchor="end">{formatValue(result.pooled.value)}</text>
       <text x="1100" y={pooledY + 4} textAnchor="end">{intervalText(result.pooled)}</text>
       <text x="1164" y={pooledY + 4} textAnchor="end">100,00</text>

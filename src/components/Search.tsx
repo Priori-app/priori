@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Clipboard, Download, FlaskConical, Plus, Save, X } from 'lucide-react'
-import { download, keys, readLocal, writeLocal } from '../lib/browser'
-import { databases, emptyTerm, makeDraft, modes, readDraft, searchExample, searchString, type Block, type Draft } from '../lib/search'
+import { download, keys, writeLocal } from '../lib/browser'
+import { databases, emptyTerm, makeDraft, modes, searchExample, searchString, type Block, type Draft } from '../lib/search'
 
 const fields = {
   PubMed: ['Título/resumo', 'MeSH'],
@@ -10,13 +10,17 @@ const fields = {
   'BVS/LILACS': ['Palavras do texto', 'DeCS/MeSH'],
 }
 
-export function Search({ onSave }: { onSave: () => void }) {
-  const [draft, setDraft] = useState(() => readDraft(readLocal(keys.search)) ?? makeDraft('PICO'))
+export function Search({ draft, onChange, unsaved, onSave }: {
+  draft: Draft
+  onChange: (next: Draft) => void
+  unsaved: boolean
+  onSave: () => void
+}) {
   const [feedback, setFeedback] = useState('')
   const query = searchString(draft)
 
   function update(next: Draft) {
-    setDraft(next)
+    onChange(next)
     setFeedback('')
   }
 
@@ -70,7 +74,7 @@ export function Search({ onSave }: { onSave: () => void }) {
         {draft.mode === 'Livre' && <button className="button" onClick={() => update({ ...draft, blocks: [...draft.blocks, { label: 'Conceito ' + (draft.blocks.length + 1), terms: [emptyTerm()] }] })}><Plus /> Adicionar bloco</button>}
       </div>
       <aside className="panel stack search-preview">
-        <div><h3>Prévia da string</h3><p className="muted">{draft.database} · OR dentro do bloco, AND entre blocos</p></div>
+        <div><div className="preview-heading"><h3>Prévia da string</h3>{unsaved && <span className="pill">Rascunho não salvo</span>}</div><p className="muted">{draft.database} · OR dentro do bloco, AND entre blocos</p></div>
         <pre className="query" aria-label="String de busca">{query || 'A string aparecerá aqui conforme você adicionar termos.'}</pre>
         <div className="cluster">
           <button className="button primary" disabled={!query} onClick={() => void copy()}><Clipboard /> Copiar string</button>

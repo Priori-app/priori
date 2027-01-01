@@ -27,7 +27,7 @@ export function Services() {
     <h2>Serviços</h2>
     <div className="card-grid">{site.services.map((offer, i) => <OfferCard key={offer.name} offer={offer} Icon={serviceIcons[i] ?? FileText} />)}</div>
     <h2>Kits Digitais</h2>
-    <div className="card-grid">{site.kits.map((offer, i) => <OfferCard key={offer.name} offer={offer} Icon={kitIcons[i] ?? BookOpen} />)}</div>
+    <div className={site.kits.length === 2 ? 'card-grid kit-grid' : 'card-grid'}>{site.kits.map((offer, i) => <OfferCard key={offer.name} offer={offer} Icon={kitIcons[i] ?? BookOpen} />)}</div>
   </section>
 }
 

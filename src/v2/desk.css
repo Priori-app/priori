@@ -8,3 +8,5 @@
 .desk pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:900px){.desk{grid-template-columns:200px minmax(0,1fr)}.desk>nav{flex-direction:column}}
 @media print{.topbar,.footer,.desk>nav,.desk button,.desk input[type=file]{display:none}.desk{display:block}body{background:white;color:black}}
+
+.print-document{display:none}@media print{.desk:has(.print-document) .stack>*:not(.stack,.print-document){display:none}.print-document{display:block}}

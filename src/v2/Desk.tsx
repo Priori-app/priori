@@ -1,3 +1,4 @@
+import {Documents} from './Documents'
 import {useEffect,useRef,useState} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
 import {backup,clear,commit,create,designs,legacyData,list,migrate,restore,type Project,type Entry,type Fields} from '../lib/storage'
@@ -61,7 +62,8 @@ export default function Desk({owner}:{owner:string}){
  <Form data={p.data} change={patch} names={['Área da saúde','Objetivo geral','Objetivos específicos','Pergunta','Instituição','Responsável','Participantes','Cronograma','Registro','Etapa atual']}/>
  <Link to={designs.indexOf(p.design)<5?'/app/protocolo':'/app/manuscrito'}>Continuar trabalho</Link></>}
  {(settings||route==='equipe')&&<Form data={p.data} change={patch} names={['Formação','Instituição','Áreas','Lattes','ORCID','Idiomas','Experiência','Competências','Disponibilidade','Participantes']}/>}
- {/* modules */}
+ {(route==='protocolo'||route==='manuscrito')&&<Documents {...props}/> }
+{/* modules */}
  </div>}
  </section></div>
 }

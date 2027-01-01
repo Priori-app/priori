@@ -1,10 +1,13 @@
 import { createClient, type AuthError } from '@supabase/supabase-js'
 import { publicSupabaseConfig, safeCallbackLocation } from './authConfig'
-const config = publicSupabaseConfig(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-)
+const publicUrl = import.meta.env.VITE_SUPABASE_URL
+const config = publicUrl
+  ? publicSupabaseConfig(
+      publicUrl,
+      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      import.meta.env.VITE_SUPABASE_ANON_KEY,
+    )
+  : null
 export const localPreviewAvailable = !config
 const supabase = config
   ? createClient(config.url, config.key, {

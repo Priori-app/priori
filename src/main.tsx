@@ -1,38 +1,30 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, BarChart3, CheckCircle2, ChevronDown, ClipboardList, LogOut, Moon, Search as SearchIcon, Sun } from 'lucide-react'
+import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, LogOut, Moon, Sun } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './styles.css'
 import { externalUrl, site } from './config/site'
-import { authError, cloudAuth, type AuthNotice, type AuthState } from './lib/auth'
+import { authError, cloudAuth, signedOut, type AuthNotice, type AuthState } from './lib/auth'
 import { keys, readLocal, writeLocal } from './lib/browser'
-import { readForest } from './lib/forest'
-import { readArticles } from './lib/screening'
-import { makeDraft, readDraft, searchString } from './lib/search'
+import { type DecisionChange } from './lib/screening'
+import { makeDraft, readDraft, searchExample, searchString, type Draft } from './lib/search'
+import { lastToolKey, loginPath, researchTools, signupPath, workspaceStatus } from './lib/workspace'
+import { AccessProvider, AuthGate, useAccessControl } from './components/AuthGate'
 import { Forest } from './components/Forest'
+import { Dashboard, Home, Legal } from './components/Institutional'
 import { Login } from './components/Login'
 import { Projects, Services } from './components/Marketplace'
 import { Screening } from './components/Screening'
 import { Search } from './components/Search'
 
-const tools = [
-  { path: '/ferramentas/busca', label: 'Construtor PICO/PECO', description: 'Estruture a pergunta e a string de busca.', Icon: SearchIcon },
-  { path: '/ferramentas/triagem', label: 'Triagem de artigos', description: 'Organize decisões e contagens PRISMA.', Icon: ClipboardList },
-  { path: '/ferramentas/forest-plot', label: 'Forest Plot', description: 'Sintetize efeitos e exporte a figura.', Icon: BarChart3 },
-] as const
 const mainNav = [
+  { path: '/', label: 'Início' },
   { path: '/ferramentas', label: 'Ferramentas' },
   { path: '/servicos', label: 'Serviços & Kits' },
-  { path: '/projetos', label: 'Projetos & Seleção' },
+  { path: '/projetos', label: 'Projetos' },
 ] as const
-const studyCount = new Intl.NumberFormat('pt-BR')
-
-function pathFromHash() {
-  const path = location.hash.slice(1)
-  return path === '/entrar' || mainNav.slice(1).some(item => item.path === path) || tools.some(tool => tool.path === path)
-    ? path : tools[0].path
-}
 
 function Logo() {
   return <svg className="logo" viewBox="0 0 38 38" fill="none" aria-hidden="true">
@@ -42,98 +34,68 @@ function Logo() {
   </svg>
 }
 
-function AccountMenu({ email }: { email: string }) {
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
+function Workspace({ draft, setDraft, screeningHistory }: {
+  draft: Draft
+  setDraft: (value: Draft) => void
+  screeningHistory: RefObject<DecisionChange[]>
+}) {
+  const { pathname } = useLocation()
+  const { canUse } = useAccessControl()
+  const selected = researchTools.find(tool => tool.path === pathname) ?? researchTools[0]
+  const [, refresh] = useState(0)
+  const saved = canUse ? readDraft(readLocal(keys.search)) : null
+  const unsaved = canUse && Boolean(searchString(draft)) && JSON.stringify(draft) !== JSON.stringify(saved)
+  const status = workspaceStatus(canUse)
+  const onSave = () => refresh(version => version + 1)
 
-  async function signOut() {
-    if (!cloudAuth || busy) return
-    setBusy(true)
-    setMessage('')
-    try {
-      const { error } = await cloudAuth.signOut()
-      if (error) setMessage(authError(error))
-    } catch {
-      setMessage('Não foi possível sair. Tente novamente.')
-    } finally { setBusy(false) }
-  }
+  useEffect(() => {
+    if (canUse) writeLocal(lastToolKey, selected.path)
+  }, [canUse, selected.path])
 
-  return <details className="account-menu" onKeyDown={event => {
-    if (event.key === 'Escape') {
-      event.currentTarget.open = false
-      event.currentTarget.querySelector('summary')?.focus()
-    }
-  }}>
-    <summary className="button" title={email}><span>{email}</span><ChevronDown aria-hidden="true" /></summary>
-    <div className="panel account-popover">
-      <span>{email}</span>
-      <button className="button" disabled={busy} onClick={() => void signOut()}><LogOut /> {busy ? 'Saindo…' : 'Sair'}</button>
-      {message && <p role="alert" className="auth-feedback error">{message}</p>}
-    </div>
-  </details>
+  useEffect(() => {
+    window.addEventListener('storage', onSave)
+    return () => window.removeEventListener('storage', onSave)
+  }, [])
+
+  return <>
+    <div className="workspace-heading"><h1>Ferramentas de pesquisa</h1></div>
+    <nav className="sub-nav" aria-label="Ferramentas de pesquisa">
+      {researchTools.map((tool, i) => <Link to={tool.path} key={tool.slug} aria-current={selected === tool ? 'page' : undefined}>
+        {tool.tab}{status[i].badge && <span className="pill tool-badge">{status[i].badge}</span>}
+      </Link>)}
+    </nav>
+    <AuthGate>
+      {selected.slug === 'triagem' ? <Screening onSave={onSave} history={screeningHistory} /> :
+        selected.slug === 'forest-plot' ? <Forest onSave={onSave} /> :
+          <Search draft={draft} onChange={setDraft} unsaved={unsaved} onSave={onSave} />}
+    </AuthGate>
+  </>
 }
 
-function App() {
-  const [path, setPath] = useState(pathFromHash)
+function Layout({ account, redirectNotice, checkingAuth, onRecovered }: {
+  account: AuthState
+  redirectNotice: AuthNotice | null
+  checkingAuth: boolean
+  onRecovered: () => void
+}) {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const { canUse, preview, exitPreview } = useAccessControl()
+  const screeningHistory = useRef<DecisionChange[]>([])
   const [theme, setTheme] = useState(() => readLocal(keys.theme) === 'dark' ? 'dark' : 'light')
-  const [account, setAccount] = useState<AuthState>({ email: null, recovering: false })
-  const [redirectNotice, setRedirectNotice] = useState<AuthNotice | null>(null)
-  const [checkingAuth, setCheckingAuth] = useState(false)
-  const [searchDraft, setSearchDraft] = useState(() => readDraft(readLocal(keys.search)) ?? makeDraft('PICO'))
-  const [, refresh] = useState(0)
-  const onSave = () => refresh(version => version + 1)
-  const toolsPage = path.startsWith('/ferramentas')
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
   const orcid = externalUrl(site.orcid)
-  const savedSearch = readDraft(readLocal(keys.search))
-  const unsavedSearch = Boolean(searchString(searchDraft)) && JSON.stringify(searchDraft) !== JSON.stringify(savedSearch)
-  const articles = readArticles(readLocal(keys.screening)) ?? []
-  const forest = readForest(readLocal(keys.forest))
-  const forestRows = forest?.rows.filter(row => {
-    const values = forest.mode === 'generic' ? [row.value, row.lower, row.upper] : [row.eventsA, row.totalA, row.eventsB, row.totalB]
-    return Boolean(row.name.trim() || values.some(value => value.trim()))
-  }).length ?? 0
-  const statuses = [
-    savedSearch ? 'Rascunho salvo · ' + savedSearch.database : 'Sem rascunho salvo',
-    articles.length ? studyCount.format(articles.length) + (articles.length === 1 ? ' artigo salvo' : ' artigos salvos') : 'Nenhum artigo salvo',
-    forestRows ? studyCount.format(forestRows) + (forestRows === 1 ? ' estudo salvo' : ' estudos salvos') : 'Nenhum estudo salvo',
-  ]
-  const isSaved = [Boolean(savedSearch), articles.length > 0, forestRows > 0]
+  const workspaceKey = canUse ? account.email ?? 'prévia' : 'leitura'
+  const [workInProgress, setWorkInProgress] = useState<{ owner: string; draft: Draft }>()
+  const draft = workInProgress?.owner === workspaceKey ? workInProgress.draft
+    : canUse ? readDraft(readLocal(keys.search)) ?? makeDraft('PICO') : searchExample('PubMed')
 
   useEffect(() => {
-    const change = () => {
-      setPath(pathFromHash())
-      setRedirectNotice(null)
-    }
-    window.addEventListener('hashchange', change)
-    window.addEventListener('storage', onSave)
-    return () => {
-      window.removeEventListener('hashchange', change)
-      window.removeEventListener('storage', onSave)
-    }
-  }, [])
-
-  useEffect(() => {
-    const auth = cloudAuth
-    if (!auth) return
-    const unsubscribe = auth.subscribe(setAccount)
-    const redirect = auth.finishRedirect()
-    let mounted = true
-    if (redirect) {
-      setPath('/entrar')
-      setCheckingAuth(true)
-      void redirect.then(notice => {
-        if (!mounted) return
-        auth.cleanRedirect()
-        setPath('/entrar')
-        setRedirectNotice(notice)
-        setCheckingAuth(false)
-      })
-    }
-    return () => {
-      mounted = false
-      unsubscribe()
-    }
-  }, [])
+    screeningHistory.current = []
+    setWorkInProgress(undefined)
+  }, [workspaceKey])
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -141,20 +103,58 @@ function App() {
     if (icon) icon.href = icon.href.replace(/%23(?:1e3a5f|7da6cc)/gi, theme === 'dark' ? '%237DA6CC' : '%231E3A5F')
   }, [theme])
 
+  async function endSession() {
+    if (preview) {
+      exitPreview()
+      navigate('/')
+      return
+    }
+    if (!cloudAuth || signingOut) return
+    setSigningOut(true)
+    setSignOutError('')
+    try {
+      const { error } = await cloudAuth.signOut()
+      if (error) setSignOutError(authError(error))
+      else navigate('/')
+    } catch {
+      setSignOutError('Não foi possível sair. Tente novamente.')
+    } finally { setSigningOut(false) }
+  }
+
   return <div className="app-shell">
     <a className="skip" href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus() }}>Ir para o conteúdo</a>
     <header className="topbar">
       <div className="container header-content">
-        <a className="brand" href="#/ferramentas" aria-label={site.brand + ' · Início'}>
+        <Link className="brand" to="/" aria-label={site.brand + ' · Início'}>
           <Logo /><span><strong>{site.brand}</strong><small>{site.subtitle}</small></span>
-        </a>
+        </Link>
         <nav className="top-nav" aria-label="Navegação principal">
-          {mainNav.map(({ path: navPath, label }) => <a key={navPath} href={'#' + navPath}
-            aria-current={path.startsWith(navPath) ? 'page' : undefined}>{label}</a>)}
+          {mainNav.map(({ path, label }) => <NavLink end={path === '/'} key={path} to={path}>{label}</NavLink>)}
+          {canUse && <NavLink to="/painel">Painel</NavLink>}
         </nav>
         <div className="header-actions">
-          {account.email ? <AccountMenu email={account.email} /> : <a className="button header-login" href="#/entrar"
-            aria-current={path === '/entrar' ? 'page' : undefined}>Entrar</a>}
+          {account.email || preview ? <details className="account-menu" onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false
+              event.currentTarget.querySelector('summary')?.focus()
+            }
+          }}>
+            <summary className="button" title={account.email ?? 'Prévia local'}><span>{account.email ?? 'Prévia local'}</span><ChevronDown aria-hidden="true" /></summary>
+            <div className="panel account-popover">
+              {account.email && <span>{account.email}</span>}
+              <Link className="guest-link" to="/painel" onClick={event => {
+                const menu = event.currentTarget.closest('details')
+                if (menu) menu.open = false
+              }}>Meu painel</Link>
+              <button className="button" disabled={signingOut} onClick={() => void endSession()}>
+                <LogOut /> {preview ? 'Sair da prévia' : signingOut ? 'Saindo…' : 'Sair'}
+              </button>
+              {signOutError && <p role="alert" className="auth-feedback error">{signOutError}</p>}
+            </div>
+          </details> : <>
+            <Link className="button header-login" to={loginPath} aria-current={pathname === '/entrar' && search !== '?modo=cadastro' ? 'page' : undefined}>Entrar</Link>
+            <Link className="button header-signup" to={signupPath} aria-current={pathname === '/entrar' && search === '?modo=cadastro' ? 'page' : undefined}>Criar conta</Link>
+          </>}
           <button className="icon-button theme" aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} onClick={() => {
             const next = theme === 'dark' ? 'light' : 'dark'
             setTheme(next)
@@ -163,38 +163,73 @@ function App() {
         </div>
       </div>
     </header>
-    <main id="conteudo" className="container main" tabIndex={-1}>
-      {toolsPage ? <>
-        <section className="hero" aria-labelledby="tools-heading">
-          <h1 id="tools-heading">Ferramentas de pesquisa</h1>
-          <p>{site.tagline}</p>
-        </section>
-        <nav className="tool-grid" aria-label="Acesso rápido às ferramentas">
-          {tools.map(({ path: toolPath, label, description, Icon }, i) => <a key={toolPath} href={'#' + toolPath}
-            className="tool-card" aria-current={path === toolPath ? 'page' : undefined}>
-            <Icon className="tool-symbol" aria-hidden="true" />
-            <strong>{label}</strong><ArrowRight className="tool-arrow" aria-hidden="true" />
-            <span className="tool-description">{description}</span>
-            <span className="tool-status">{isSaved[i] ? <CheckCircle2 aria-hidden="true" /> : <i aria-hidden="true" />} {statuses[i]}</span>
-          </a>)}
-        </nav>
-        <nav className="sub-nav" aria-label="Ferramentas de pesquisa">
-          {tools.map((tool, i) => <a href={'#' + tool.path} key={tool.path} aria-current={path === tool.path ? 'page' : undefined}>
-            {['PICO / PECO', 'Triagem', 'Forest Plot'][i]}
-          </a>)}
-        </nav>
-        {path === tools[1].path ? <Screening onSave={onSave} /> : path === tools[2].path ? <Forest onSave={onSave} /> :
-          <Search draft={searchDraft} onChange={setSearchDraft} unsaved={unsavedSearch} onSave={onSave} />}
-      </> : path === '/entrar' ? <Login email={account.email} recovering={account.recovering} redirectNotice={redirectNotice}
-        checking={checkingAuth} onRecovered={() => setAccount(current => ({ ...current, recovering: false }))} />
-        : path === '/servicos' ? <Services /> : <Projects />}
+    <main id="conteudo" className={'container main' + (pathname === '/ferramentas/forest-plot' ? ' forest-page' : '')} tabIndex={-1}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/ferramentas/*" element={<Workspace key={workspaceKey} draft={draft}
+          setDraft={next => setWorkInProgress({ owner: workspaceKey, draft: next })} screeningHistory={screeningHistory} />} />
+        <Route path="/servicos" element={<Services />} />
+        <Route path="/projetos" element={<Projects />} />
+        <Route path="/privacidade" element={<Legal type="privacidade" />} />
+        <Route path="/termos" element={<Legal type="termos" />} />
+        <Route path="/painel" element={<Dashboard email={account.email} endSession={() => void endSession()} busy={signingOut} error={signOutError} />} />
+        <Route path="/entrar" element={<Login email={account.email} recovering={account.recovering} redirectNotice={redirectNotice}
+          checking={checkingAuth} onRecovered={onRecovered} />} />
+        <Route path="*" element={<section className="stack"><h1>Página não encontrada</h1><Link className="button" to="/">Voltar ao início</Link></section>} />
+      </Routes>
     </main>
     <footer className="footer"><div className="container footer-content">
       <span><strong>{site.brand}</strong> · {site.subtitle}</span>
-      <span>Dados das ferramentas armazenados neste navegador.</span>
-      {orcid && <a href={orcid} target="_blank" rel="noreferrer">ORCID</a>}
+      <nav className="cluster" aria-label="Informações legais">
+        <Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link>
+        {orcid && <a href={orcid} target="_blank" rel="noreferrer">ORCID</a>}
+      </nav>
     </div></footer>
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+function App() {
+  const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
+  const [account, setAccount] = useState<AuthState>(signedOut)
+  const [redirectNotice, setRedirectNotice] = useState<AuthNotice | null>(null)
+  const [checkingAuth, setCheckingAuth] = useState(false)
+
+  useEffect(() => {
+    const auth = cloudAuth
+    if (!auth) return
+    const unsubscribe = auth.subscribe(setAccount)
+    const redirect = auth.finishRedirect()
+    let active = true
+    if (redirect) {
+      setCheckingAuth(true)
+      navigateRef.current('/entrar', { replace: true })
+      void redirect.then(notice => {
+        if (!active) return
+        auth.cleanRedirect()
+        setRedirectNotice(notice)
+        setCheckingAuth(false)
+      })
+    }
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!account.expiresAt) return
+    const remaining = Math.max(0, account.expiresAt * 1000 - Date.now())
+    const timer = window.setTimeout(() => setAccount(signedOut), Math.min(remaining, 2_147_483_647))
+    return () => window.clearTimeout(timer)
+  }, [account.expiresAt])
+
+  const authenticated = Boolean(account.email && account.expiresAt * 1000 > Date.now())
+  return <AccessProvider authenticated={authenticated}>
+    <Layout account={authenticated ? account : signedOut} redirectNotice={redirectNotice} checkingAuth={checkingAuth}
+      onRecovered={() => setAccount(current => ({ ...current, recovering: false }))} />
+  </AccessProvider>
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><App /></HashRouter></StrictMode>)

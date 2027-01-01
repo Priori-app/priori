@@ -1,6 +1,6 @@
 # Priori — Pesquisa & Evidência em Saúde
 
-MVP em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
+MVP em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. A aplicação abre na Home (`#/`). Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
 
 ## Rodar localmente
 
@@ -23,22 +23,27 @@ Edite `src/config/site.ts`:
 - Atualize marca, subtítulo e tagline. Se alterar a marca, revise também os metadados estáticos em `index.html`.
 - Informe o WhatsApp com DDI e DDD, apenas dígitos, e a URL HTTPS do ORCID. Os contatos recebem o nome do pacote em uma mensagem pré-preenchida.
 - Preencha os links HTTPS de Pix, Ton ou InfinitePay em `payment`. Associe o provedor a cada oferta com `payment: 'pix'`, `'ton'` ou `'infinitePay'`. Quando a oferta não tem um pagamento configurado, ela usa o WhatsApp, se disponível.
-- Revise as faixas de preço, os prazos e as entregas em `services` e `kits`.
+- Classifique cada oferta em `categoria` e `status` (`ativo`, `piloto` ou `em_breve`). Revise preço, prazo e entrega em `services` e `kits`. Para sondar demanda, informe um `interestUrl` HTTPS opcional; o botão fica indisponível se não houver destino configurado.
 - Substitua os projetos fictícios em `projects`, desative `projectsAreExamples` quando forem reais e informe o formulário de candidatura em `application`.
 
 Os links comerciais e de candidatura começam em branco. Os controles correspondentes ficam indisponíveis até a configuração. Os valores comerciais iniciais são ilustrativos.
 
 ## Usar as ferramentas
 
-- **Busca** — selecione PICO, PECO ou blocos livres. A adaptação para Embase usa a interface Embase.com. As estratégias geradas são ponto de partida e devem ser testadas nas respectivas bases.
-- **Triagem** — importe CSV em UTF-8, com cabeçalho e delimitador vírgula, ponto e vírgula ou tabulação. Mapeie pelo menos a coluna de título. Os atalhos I, E, D e as setas funcionam quando o foco está fora dos controles de edição. Use o Backup JSON para transferir e restaurar decisões. A importação JSON substitui a coleção atual após confirmação.
+- **Busca** — selecione PICO, PECO ou blocos livres. Você pode manter blocos no rascunho e excluí-los da string. Testar no PubMed usa a versão da consulta para essa base. A adaptação para Embase usa a interface Embase.com. As estratégias geradas são ponto de partida e devem ser testadas nas respectivas bases.
+- **Triagem** — importe CSV em UTF-8, com cabeçalho e delimitador vírgula, ponto e vírgula ou tabulação. Mapeie pelo menos a coluna de título. Os atalhos I, E, D, Z (ou Ctrl+Z) e as setas funcionam fora dos campos de texto. O histórico de desfazer mantém as decisões da sessão de navegação atual. Use o Backup JSON para transferir e restaurar decisões. A importação JSON substitui a coleção atual após confirmação.
 - **Forest Plot** — informe razões e seus ICs na escala original para OR, RR e HR. A transformação logarítmica é feita no cálculo. O modelo aleatório usa DerSimonian–Laird, com IC normal e p de Q calculado pela cauda da qui-quadrado. Com um estudo, o p de heterogeneidade não se aplica. Para dados 2×2, a correção de 0,5 é somada às quatro células somente se alguma delas for zero. Compare os resultados com o seu software estatístico antes de submeter.
 
 Referência metodológica: [Cochrane Handbook, capítulo 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
 
-## Ativar a conta opcional no Supabase
+## Testar acesso e ativar o Supabase Auth
 
-As ferramentas e seus dados locais continuam disponíveis sem conta. Projetos em nuvem, histórico sincronizado e candidatura integrada dependem de uma etapa posterior.
+A navegação e a visualização das três ferramentas com dados fictícios são públicas. Editar, importar, decidir na triagem, testar uma busca no PubMed e exportar exigem conta gratuita quando o Supabase está configurado. Com Auth ativo, a edição só é liberada após validar a sessão no Supabase. Os dados de pesquisa continuam no navegador.
+
+- **Prévia local.** Deixe `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` ambas em branco. Acesse uma ferramenta e clique em um controle de edição, ou abra `#/entrar`. Use **Explorar em modo de prévia (testes locais)** para praticar as ações sem criar conta. Ao sair da prévia, os rascunhos ficam salvos neste navegador.
+- **Bloqueio real.** Informe as duas variáveis e faça outro build. Em uma janela anônima, acesse uma ferramenta, confira a demonstração e tente editar, importar ou exportar. O modal de conta deve aparecer sem a opção de prévia local. Faça login com uma conta do projeto e repita a ação. Sair da conta deve restaurar a leitura. Uma configuração parcial ou inválida mantém a edição bloqueada.
+
+### Configurar Supabase e Cloudflare
 
 1. Entre no [painel do Supabase](https://supabase.com/dashboard), selecione **New project**, escolha ou crie uma organização no plano **Free**, informe o nome do projeto e escolha a região. Defina e guarde a senha do banco no painel. Aguarde a criação do projeto.
 2. Em **Connect** ou **Project Settings → API Keys**, copie a URL do projeto (por exemplo, `https://seu-projeto.supabase.co`) para `VITE_SUPABASE_URL`. Copie a chave pública **Publishable** ou a chave pública legada **anon** para `VITE_SUPABASE_ANON_KEY`. As variáveis com prefixo `VITE_` são incorporadas à aplicação pública. [Chaves de API do Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
@@ -47,7 +52,7 @@ As ferramentas e seus dados locais continuam disponíveis sem conta. Projetos em
 5. Localmente, copie `.env.example` para `.env.local`, preencha as duas variáveis públicas e reinicie o Vite. No **Cloudflare Pages**, adicione as duas variáveis em **Settings → Variables and Secrets** para o ambiente de produção, e também para preview se desejar. Em **Workers Builds**, adicione-as nas variáveis de **Build** em **Settings → Build**, e não nas variáveis de execução do Worker. Gere um novo build após editar as variáveis. Para envio direto de `dist`, configure-as antes de rodar `npm run build` localmente. [Configuração do Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Configuração do Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 6. Para habilitar **Continuar com Google**, cadastre um cliente OAuth do Google, configure o callback exibido pelo Supabase e habilite o provedor **Google** no Supabase. Defina `VITE_SUPABASE_GOOGLE_ENABLED=true` no ambiente de build e publique novamente. [Login com Google no Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
-Se as duas variáveis públicas estiverem ausentes, a aplicação continua funcionando como site estático e a tela de conta informa que a autenticação ainda não foi ativada.
+Use as rotas `#/entrar?modo=login`, `#/entrar?modo=cadastro` e `#/entrar?modo=recuperar` para abrir a aba correspondente. O painel em `#/painel` mostra apenas dados deste navegador e retoma a última ferramenta usada.
 
 ## Publicar na Cloudflare
 

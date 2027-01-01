@@ -11,3 +11,4 @@ Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo �
 | cp-04 | 2027-01-01 13:31 | 17 | Library.tsx. Quatro formatos e 5500 sintéticos no fake-indexeddb. Pendentes PDF, integrações, mapeamento avançado e desfazer lote. | feat(cp-04): importa e pagina referências |
 | cp-05 | 2027-01-01 13:32 | 18 | Duplicates.tsx. Índices DOI, PMID e título, Jaccard e decisão humana. Fusão de campos, Levenshtein e lotes pendentes. | feat(cp-05): compara duplicatas e vincula relatos |
 | cp-06 | 2027-01-01 13:32 | 19 | Review.tsx. Consenso e recuperação locais. Sigilo servidor e paginação da seleção pendentes. | feat(cp-06): registra seleção em duas etapas |
+| cp-07 | 2027-01-01 13:33 | 20 | Prisma.tsx. Referência Lovable inacessível. Modelo para revisão nova por bases apenas, faltam outros fluxos, reconciliação e motivos detalhados. | feat(cp-07): audita rascunho PRISMA por registros |

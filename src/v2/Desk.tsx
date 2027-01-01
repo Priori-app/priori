@@ -1,3 +1,4 @@
+import {Prisma} from './Prisma'
 import {Review} from './Review'
 import {Duplicates} from './Duplicates'
 import {Library} from './Library'
@@ -71,6 +72,7 @@ export default function Desk({owner}:{owner:string}){
 {route==='biblioteca'&&<Library {...props}/> }
 {route==='duplicatas'&&<Duplicates {...props}/> }
 {route==='triagem'&&<Review {...props}/> }
+{route==='prisma'&&<Prisma {...props}/> }
 {/* modules */}
  </div>}
  </section></div>

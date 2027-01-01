@@ -9,3 +9,4 @@ Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo �
 | cp-02 | 2027-01-01 13:29 | 14 | Documents.tsx. DOCX e snapshots testados. Checklist de registro básico. | feat(cp-02): versiona protocolo e gera Word |
 | cp-03 | 2027-01-01 13:30 | 15 | Strategy.tsx. Doze estruturas. Adaptadores preliminares, sem equivalência validada, consulta NLM e filtros avançados pendentes. | feat(cp-03): adiciona estratégias multibase |
 | cp-04 | 2027-01-01 13:31 | 17 | Library.tsx. Quatro formatos e 5500 sintéticos no fake-indexeddb. Pendentes PDF, integrações, mapeamento avançado e desfazer lote. | feat(cp-04): importa e pagina referências |
+| cp-05 | 2027-01-01 13:32 | 18 | Duplicates.tsx. Índices DOI, PMID e título, Jaccard e decisão humana. Fusão de campos, Levenshtein e lotes pendentes. | feat(cp-05): compara duplicatas e vincula relatos |

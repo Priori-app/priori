@@ -1,3 +1,4 @@
+import {Duplicates} from './Duplicates'
 import {Library} from './Library'
 import {Strategy} from './Strategy'
 import {Documents} from './Documents'
@@ -67,6 +68,7 @@ export default function Desk({owner}:{owner:string}){
  {(route==='protocolo'||route==='manuscrito')&&<Documents {...props}/> }
 {route==='busca'&&<Strategy {...props}/> }
 {route==='biblioteca'&&<Library {...props}/> }
+{route==='duplicatas'&&<Duplicates {...props}/> }
 {/* modules */}
  </div>}
  </section></div>

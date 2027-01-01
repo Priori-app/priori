@@ -1,3 +1,4 @@
+import {Library} from './Library'
 import {Strategy} from './Strategy'
 import {Documents} from './Documents'
 import {useEffect,useRef,useState} from 'react'
@@ -65,6 +66,7 @@ export default function Desk({owner}:{owner:string}){
  {(settings||route==='equipe')&&<Form data={p.data} change={patch} names={['Formação','Instituição','Áreas','Lattes','ORCID','Idiomas','Experiência','Competências','Disponibilidade','Participantes']}/>}
  {(route==='protocolo'||route==='manuscrito')&&<Documents {...props}/> }
 {route==='busca'&&<Strategy {...props}/> }
+{route==='biblioteca'&&<Library {...props}/> }
 {/* modules */}
  </div>}
  </section></div>

@@ -8,3 +8,4 @@ Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo �
 | cp-01 | 2027-01-01 13:29 | 13 | Parcial. src/lib/storage e Desk. Testes de migração e revisão. RLS não executada. Sincronização e matriz de permissões incompletas. | feat(cp-01): isola projetos no IndexedDB |
 | cp-02 | 2027-01-01 13:29 | 14 | Documents.tsx. DOCX e snapshots testados. Checklist de registro básico. | feat(cp-02): versiona protocolo e gera Word |
 | cp-03 | 2027-01-01 13:30 | 15 | Strategy.tsx. Doze estruturas. Adaptadores preliminares, sem equivalência validada, consulta NLM e filtros avançados pendentes. | feat(cp-03): adiciona estratégias multibase |
+| cp-04 | 2027-01-01 13:31 | 17 | Library.tsx. Quatro formatos e 5500 sintéticos no fake-indexeddb. Pendentes PDF, integrações, mapeamento avançado e desfazer lote. | feat(cp-04): importa e pagina referências |

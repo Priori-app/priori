@@ -5,3 +5,4 @@ Ordem de dependência CP-00 inventário → 01 persistência → 02 protocolo �
 | CP | Data local | Testes | Evidência e limites | Commit |
 |---|---|---|---|---|
 | cp-00 | 2027-01-01 13:26 | 11 | Concluído e verificado. docs/ARCHITECTURE.md, JS 357,05 kB. Tema, marca, botões vazios, triagem agrupada, grid e rascunho presentes no MVP. | docs(cp-00): registra arquitetura e baseline |
+| cp-01 | 2027-01-01 13:29 | 13 | Parcial. src/lib/storage e Desk. Testes de migração e revisão. RLS não executada. Sincronização e matriz de permissões incompletas. | feat(cp-01): isola projetos no IndexedDB |

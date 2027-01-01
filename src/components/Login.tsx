@@ -123,7 +123,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
   return <section className="login-layout" aria-labelledby="login-title">
     <div className="login-intro">
       <h1 id="login-title">Conta Priori</h1>
-      <p>Crie uma conta gratuita para editar, importar e exportar nas ferramentas de pesquisa. Recursos colaborativos estão previstos para uma próxima etapa.</p>
+      <p>Use projetos locais ou entre com sua conta. Recursos colaborativos estão previstos para uma próxima etapa.</p>
       <h2>Recursos planejados</h2>
       <ul>{future.map(({ Icon, label }) => <li key={label}><Icon aria-hidden="true" />{label}</li>)}</ul>
     </div>
@@ -166,7 +166,7 @@ export function Login({ email, recovering, redirectNotice, checking, onRecovered
         enablePreview()
         navigate('/painel')
       }}>Explorar em modo de prévia (testes locais)</button>}
-      <Link className="guest-link" to={email ? '/painel' : '/ferramentas'}>
+      <Link className="button" to="/app/inicio">Abrir área de trabalho</Link><Link className="guest-link" to={email ? '/painel' : '/ferramentas'}>
         {email ? 'Abrir meu painel' : 'Ver ferramentas em modo leitura'} <ArrowRight aria-hidden="true" />
       </Link>
     </div>

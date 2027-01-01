@@ -1,3 +1,4 @@
+import {Strategy} from './Strategy'
 import {Documents} from './Documents'
 import {useEffect,useRef,useState} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
@@ -63,6 +64,7 @@ export default function Desk({owner}:{owner:string}){
  <Link to={designs.indexOf(p.design)<5?'/app/protocolo':'/app/manuscrito'}>Continuar trabalho</Link></>}
  {(settings||route==='equipe')&&<Form data={p.data} change={patch} names={['Formação','Instituição','Áreas','Lattes','ORCID','Idiomas','Experiência','Competências','Disponibilidade','Participantes']}/>}
  {(route==='protocolo'||route==='manuscrito')&&<Documents {...props}/> }
+{route==='busca'&&<Strategy {...props}/> }
 {/* modules */}
  </div>}
  </section></div>

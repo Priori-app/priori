@@ -3,6 +3,9 @@ const Academy = lazy(() =>
   import('./v2/Extras').then((m) => ({ default: m.Academy })),
 )
 const Desk = lazy(() => import('./v2/Desk'))
+const CloudProjects = lazy(() =>
+  import('./v2/CloudProjects').then((m) => ({ default: m.CloudProjects })),
+)
 import {
   StrictMode,
   useEffect,
@@ -30,10 +33,12 @@ import { externalUrl, site } from './config/site'
 import {
   authError,
   cloudAuth,
+  cloudProjectClient,
   signedOut,
   type AuthNotice,
   type AuthState,
 } from './lib/auth'
+import { deviceScope } from './lib/storage/scope'
 import { keys, readLocal, writeLocal } from './lib/browser'
 import { type DecisionChange } from './lib/screening'
 import {
@@ -162,6 +167,9 @@ function Layout({
   const { pathname, search } = useLocation()
   const { canUse, preview, exitPreview } = useAccessControl()
   const screeningHistory = useRef<DecisionChange[]>([])
+  const [anonymousDevice, setAnonymousDevice] = useState(false)
+  const verifiedOwner = account.recovering ? undefined : account.id
+  const scope = deviceScope(anonymousDevice ? undefined : verifiedOwner)
   const [theme, setTheme] = useState(() =>
     readLocal(keys.theme) === 'dark' ? 'dark' : 'light',
   )
@@ -356,20 +364,44 @@ function Layout({
             }
           />
           <Route
+            path="/app/nuvem"
+            element={
+              <Suspense fallback="Carregando…">
+                <CloudProjects
+                  key={verifiedOwner ?? 'anonymous'}
+                  owner={verifiedOwner}
+                />
+              </Suspense>
+            }
+          />
+          <Route
             path="/app/*"
             element={
-              canUse ||
-              !cloudAuth ||
-              import.meta.env.VITE_REQUIRE_AUTH_FOR_TOOLS !== 'true' ? (
-                <Suspense fallback="Carregando…">
-                  <Desk
-                    key={account.id ?? 'local'}
-                    owner={account.id ?? 'local'}
-                  />
-                </Suspense>
-              ) : (
-                <Link to={loginPath}>Entrar para abrir a área de trabalho</Link>
-              )
+              <Suspense fallback="Carregando…">
+                <Desk
+                  key={scope.owner}
+                  owner={scope.owner}
+                  scopeControl={
+                    <div className="cluster">
+                      {verifiedOwner && (
+                        <button
+                          className="button"
+                          onClick={() => setAnonymousDevice(!anonymousDevice)}
+                        >
+                          {anonymousDevice
+                            ? 'Usar espaço local da conta'
+                            : 'Usar espaço local anônimo'}
+                        </button>
+                      )}
+                      {cloudProjectClient && (
+                        <Link className="button" to="/app/nuvem">
+                          Projetos em nuvem
+                        </Link>
+                      )}
+                    </div>
+                  }
+                />
+              </Suspense>
             }
           />
           <Route path="/" element={<Home />} />
@@ -461,8 +493,12 @@ function App() {
   useEffect(() => {
     const auth = cloudAuth
     if (!auth) return
-    const unsubscribe = auth.subscribe(setAccount)
     const redirect = auth.finishRedirect()
+    setCheckingAuth(true)
+    const unsubscribe = auth.subscribe((state) => {
+      setAccount(state)
+      if (!redirect) setCheckingAuth(false)
+    })
     let active = true
     if (redirect) {
       setCheckingAuth(true)
@@ -491,12 +527,15 @@ function App() {
   }, [account.expiresAt])
 
   const authenticated = Boolean(
-    account.email && account.expiresAt * 1000 > Date.now(),
+    account.email &&
+    account.id &&
+    !account.recovering &&
+    account.expiresAt * 1000 > Date.now(),
   )
   return (
     <AccessProvider authenticated={authenticated}>
       <Layout
-        account={authenticated ? account : signedOut}
+        account={authenticated || account.recovering ? account : signedOut}
         redirectNotice={redirectNotice}
         checkingAuth={checkingAuth}
         onRecovered={() =>

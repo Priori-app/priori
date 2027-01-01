@@ -26,7 +26,7 @@ async function go(route) {
   await page.goto('http://127.0.0.1:4177/#/' + route)
   await page.waitForTimeout(130)
   await page
-    .locator(route.startsWith('app/') ? '.desk h1' : 'main')
+    .locator(route.startsWith('app/') ? 'main h1' : 'main')
     .first()
     .waitFor()
 }
@@ -249,6 +249,7 @@ async function run() {
       'entrar',
       'privacidade',
       'app/selecao?etapa=fluxograma',
+      'app/nuvem',
       'termos',
       'painel',
       'ferramentas',
@@ -339,6 +340,8 @@ async function run() {
   await wait('Provedor de IA não configurado')
   await page.getByRole('checkbox').first().check()
   await wait('IA desativada')
+  await app('nuvem')
+  await wait('somente com o ambiente local Supabase')
   await app('inicio')
   await create('Volume')
   await app('biblioteca')

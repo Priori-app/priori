@@ -40,7 +40,7 @@ function redirectTo() {
   return location.origin + location.pathname
 }
 
-export type AuthState = { email: string | null; recovering: boolean; expiresAt: number }
+export type AuthState = { id?: string; email: string | null; recovering: boolean; expiresAt: number }
 export const signedOut: AuthState = { email: null, recovering: false, expiresAt: 0 }
 export type AuthNotice = { kind: 'error' | 'success'; text: string }
 
@@ -91,7 +91,7 @@ export const cloudAuth = client ? {
       }
       const { access_token: token, user, expires_at: expiresAt = 0 } = session
       const publish = (email: string | null) => listener(email ? {
-        email, recovering: user.id === recoveryUser, expiresAt,
+        id:user.id, email, recovering: user.id === recoveryUser, expiresAt,
       } : signedOut)
       if (verifiedEmail && rememberedToken === token) {
         publish(verifiedEmail)

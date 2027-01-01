@@ -1,6 +1,6 @@
 import {lazy,Suspense} from 'react'
 import './v2/desk.css'
-import {localPreviewAvailable} from './lib/auth'
+const Academy=lazy(()=>import('./v2/Extras').then(m=>({default:m.Academy})))
 const Desk=lazy(()=>import('./v2/Desk'))
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -134,7 +134,7 @@ function Layout({ account, redirectNotice, checkingAuth, onRecovered }: {
         </Link>
         <nav className="top-nav" aria-label="Navegação principal">
           {mainNav.map(({ path, label }) => <NavLink end={path === '/'} key={path} to={path}>{label}</NavLink>)}
-          <NavLink to="/app/inicio">Área de trabalho</NavLink>{canUse && <NavLink to="/painel">Painel</NavLink>}
+          <NavLink to="/academy">Academy</NavLink><NavLink to="/app/inicio">Área de trabalho</NavLink>{canUse && <NavLink to="/painel">Painel</NavLink>}
         </nav>
         <div className="header-actions">
           {account.email || preview ? <details className="account-menu" onKeyDown={event => {
@@ -169,7 +169,8 @@ function Layout({ account, redirectNotice, checkingAuth, onRecovered }: {
     </header>
     <main id="conteudo" className={'container main' + (pathname === '/ferramentas/forest-plot' ? ' forest-page' : '')} tabIndex={-1}>
       <Routes>
-        <Route path="/app/*" element={canUse||localPreviewAvailable||import.meta.env.VITE_REQUIRE_AUTH_FOR_TOOLS!=='true'?<Suspense fallback="Carregando…"><Desk key={account.email??'local'} owner={account.email??'local'}/></Suspense>:<Link to={loginPath}>Entrar para abrir a área de trabalho</Link>}/>
+<Route path="/academy" element={<Suspense fallback="Carregando…"><Academy/></Suspense>}/>
+        <Route path="/app/*" element={canUse||!cloudAuth||import.meta.env.VITE_REQUIRE_AUTH_FOR_TOOLS!=='true'?<Suspense fallback="Carregando…"><Desk key={account.id??'local'} owner={account.id??'local'}/></Suspense>:<Link to={loginPath}>Entrar para abrir a área de trabalho</Link>}/>
 <Route path="/" element={<Home />} />
         <Route path="/ferramentas/*" element={<Workspace key={workspaceKey} draft={draft}
           setDraft={next => setWorkInProgress({ owner: workspaceKey, draft: next })} screeningHistory={screeningHistory} />} />

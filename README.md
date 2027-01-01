@@ -1,6 +1,18 @@
 # Priori — Pesquisa & Evidência em Saúde
 
-MVP em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. A aplicação abre na Home (`#/`). Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
+Versão 2.0 experimental em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. A aplicação abre na Home (`#/`). Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
+
+## Área de trabalho local
+
+Abra `#/app/inicio` e crie um projeto. O fluxo de revisão começa no protocolo, passa pela estratégia, biblioteca, duplicatas e triagem e segue para PRISMA, extração, avaliação e síntese. O manuscrito aceita texto humano e versões. A Academy fica em `#/academy`.
+
+- O IndexedDB separa os projetos por identificador e espaço local ou conta. Não há sincronização. Use um perfil de navegador privado em equipamento confiável. Revisores locais compartilham acesso físico aos dados.
+- Em **Backup e migração do MVP**, guarde o arquivo antes de confirmar. A cópia converte blocos, decisões de título e entradas do gráfico e preserva o original. Confira os blocos livres e a escala. Para retornar, acesse `#/ferramentas`. Para recuperar a versão 2, exporte **projeto JSON** e restaure em projeto novo. O manifesto público e a lista de backups não são arquivos individuais de restauração.
+- Em **Biblioteca**, expanda um registro e escolha **PDF e notas locais**. Limite de 25 MB por PDF, sujeito à quota do navegador. A leitura usa PDF.js sob demanda. Os anexos não são enviados nem incluídos no JSON. Notas entram no backup privado. Guarde os originais separadamente.
+- Sem configuração, use a área de trabalho sem conta. Para exigir sessão nela, configure Supabase Auth e defina `VITE_REQUIRE_AUTH_FOR_TOOLS=true` no build. A flag não substitui autorização do servidor. O comportamento abaixo de prévia e cadastro refere-se às ferramentas anteriores.
+- IA remota, colaboração e enriquecimento externo de metadados indisponíveis. PRISMA e avaliação metodológica parciais. Não use resultados em publicação sem validação independente. Consulte a [matriz P0/P1](docs/MATRIZ.md), os [checkpoints](docs/CHECKPOINTS.md) e a [validação estatística](docs/STATS_VALIDATION.md).
+
+Após o build, `node tests/e2e.mjs --pdf` verifica o PDF no Chrome e `node tests/e2e.mjs` executa o fluxo sintético completo. Fora da instalação padrão do Chrome para Windows, defina `CHROME_PATH`. Na execução anterior, a tabela de planos gerou 266 px extras em 375 px. Após a correção, 27 rotas passaram em 375 e 1366 px. Uma importação de 5.500 registros levou cerca de 0,93 s localmente. Não é garantia de desempenho.
 
 ## Rodar localmente
 
@@ -38,7 +50,7 @@ Referência metodológica: [Cochrane Handbook, capítulo 10](https://www.cochran
 
 ## Testar acesso e ativar o Supabase Auth
 
-A navegação e a visualização das três ferramentas com dados fictícios são públicas. Editar, importar, decidir na triagem, testar uma busca no PubMed e exportar exigem conta gratuita quando o Supabase está configurado. Com Auth ativo, a edição só é liberada após validar a sessão no Supabase. Os dados de pesquisa continuam no navegador.
+Em `#/ferramentas`, a navegação e a visualização das três ferramentas com dados fictícios são públicas. Editar, importar, decidir na triagem, testar uma busca no PubMed e exportar exigem conta gratuita quando o Supabase está configurado. Com Auth ativo, a edição só é liberada após validar a sessão no Supabase. Os dados de pesquisa continuam no navegador.
 
 - **Prévia local.** Deixe `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` ambas em branco. Acesse uma ferramenta e clique em um controle de edição, ou abra `#/entrar`. Use **Explorar em modo de prévia (testes locais)** para praticar as ações sem criar conta. Ao sair da prévia, os rascunhos ficam salvos neste navegador.
 - **Bloqueio real.** Informe as duas variáveis e faça outro build. Em uma janela anônima, acesse uma ferramenta, confira a demonstração e tente editar, importar ou exportar. O modal de conta deve aparecer sem a opção de prévia local. Faça login com uma conta do projeto e repita a ação. Sair da conta deve restaurar a leitura. Uma configuração parcial ou inválida mantém a edição bloqueada.

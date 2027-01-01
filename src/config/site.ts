@@ -62,6 +62,9 @@ export const site = {
   ],
 
   // Projetos fictícios. Substitua os registros e configure o formulário acima.
+  team: [] as string[],
+  plans: [['Gratuito','Ferramentas locais'],['Profissional','Em estudo · sincronização'],['Institucional','Em estudo · gestão de equipes']],
+  samples: ['Extração | ID do estudo · fonte · desfecho · unidade · valor','Busca | população AND intervenção · base · data · total'],
   projectsAreExamples: true,
   projects: [
     { topic: 'Saúde cardiometabólica em adultos com diabetes tipo 2', design: 'Revisão sistemática', stage: 'Preparação do protocolo', roles: ['Estratégia de busca · 1 vaga', 'Triagem independente · 2 vagas'], status: 'Aberto', criteria: 'Leitura de artigos em inglês e disponibilidade para reuniões quinzenais.' },

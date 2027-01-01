@@ -1,7 +1,7 @@
 import { ArrowRight, FileSpreadsheet, GitMerge, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { site } from '../config/site'
-import { lastToolKey, researchTools, signupPath, workspaceStatus } from '../lib/workspace'
+import { lastToolKey, researchTools, workspaceStatus } from '../lib/workspace'
 import { readLocal } from '../lib/browser'
 import { useAccessControl } from './AuthGate'
 
@@ -9,8 +9,8 @@ const workflow = [
   ['Protocolo & PICO', 'Construtor de pergunta disponível', true],
   ['Busca bibliográfica', 'Strings para quatro bases disponíveis', true],
   ['Triagem PRISMA', 'Triagem e contagens disponíveis', true],
-  ['Extração & Metanálise', 'Forest Plot disponível; planilha em breve', true],
-  ['Revisão & Submissão', 'Recursos integrados em breve', false],
+  ['Extração & Metanálise', 'Extração e síntese experimental', true],
+  ['Revisão & Submissão', 'Manuscrito estruturado disponível', true],
 ] as const
 
 export function Integrity() {
@@ -26,7 +26,7 @@ export function Home() {
       <h1>{site.tagline}</h1>
       <p>Plataforma integrada de pesquisa científica em saúde — da pergunta à evidência.</p>
       <div className="cluster">
-        <Link className="button primary" to={signupPath}>Criar conta gratuita</Link>
+        <Link className="button primary" to="/app/inicio">Iniciar pesquisa</Link>
         <Link className="button" to="/ferramentas">Explorar ferramentas <ArrowRight aria-hidden="true" /></Link>
       </div>
     </section>
@@ -48,12 +48,12 @@ export function Home() {
         {researchTools.map(({ path, label, description, Icon }) => <Link className="panel home-tool" key={path} to={path}>
           <Icon aria-hidden="true" /><div><h3>{label}</h3><p>{description}</p></div><ArrowRight aria-hidden="true" />
         </Link>)}
-        <div className="panel home-tool upcoming"><GitMerge aria-hidden="true" /><div>
-          <h3>Removedor de duplicatas &amp; Fluxograma PRISMA 2020</h3><span className="pill">Em breve</span>
-        </div></div>
-        <div className="panel home-tool upcoming"><FileSpreadsheet aria-hidden="true" /><div>
-          <h3>Planilha de extração de dados</h3><span className="pill">Em breve</span>
-        </div></div>
+        <Link to="/app/duplicatas" className="panel home-tool"><GitMerge aria-hidden="true" /><div>
+          <h3>Removedor de duplicatas &amp; Fluxograma PRISMA 2020</h3><span className="pill">Área de trabalho</span>
+        </div></Link>
+        <Link to="/app/extracao" className="panel home-tool"><FileSpreadsheet aria-hidden="true" /><div>
+          <h3>Planilha de extração de dados</h3><span className="pill">Área de trabalho</span>
+        </div></Link>
       </div>
     </section>
 
@@ -121,7 +121,7 @@ export function Legal({ type }: { type: 'privacidade' | 'termos' }) {
       <section className="stack">
         <h2>Conta e autenticação</h2>
         <p>Quando configurada, a autenticação usa Supabase Auth. O serviço processa seu e-mail e os dados necessários para criar, verificar e recuperar a conta e manter a sessão. Se o acesso via Google estiver habilitado e você o escolher, a autenticação também passa pelo Google.</p>
-        <p>A conta é exigida para usar os controles de edição, importação e exportação. A navegação e as demonstrações são públicas. Em ambientes sem configuração de autenticação, a prévia local permite testar os controles sem criar conta. O login não sincroniza rascunhos ou artigos entre dispositivos nesta fase.</p>
+        <p>A área de trabalho usa IndexedDB para projetos e PDFs neste dispositivo. O acesso local é opcionalmente restrito por configuração. As ferramentas anteriores mantêm o fluxo de prévia ou login. A navegação e as demonstrações são públicas. Em ambientes sem configuração de autenticação, a prévia local permite testar os controles sem criar conta. O login não sincroniza rascunhos ou artigos entre dispositivos nesta fase.</p>
       </section>
       <section className="stack">
         <h2>Destinos externos</h2>

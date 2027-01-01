@@ -38,56 +38,74 @@ const lessons = [
     'manuscrito',
   ],
 ]
-export function Academy() {
+function Lessons({ route }: { route?: string }) {
   const key = 'priori:academy:v1'
   const [progress, setProgress] = useState(() => String(readLocal(key) ?? ''))
   const [feedback, setFeedback] = useState('')
   return (
     <section className="stack">
-      <h2>Priori Academy</h2>
-      <p>
-        Exercícios gratuitos de metodologia. Exemplos fictícios, sem
-        certificação.
-      </p>
-      {lessons.map(([title, guide, question, correct, other, path], i) => (
-        <article className="panel stack" key={title}>
-          <h3>
-            {title} {progress.includes(String(i)) ? '· Concluída' : ''}
-          </h3>
-          <p>{guide}</p>
-          <strong>{question}</strong>
-          <div className="cluster">
-            {(i % 2 ? [other, correct] : [correct, other]).map((answer) => (
-              <button
-                key={answer}
-                className="button"
-                onClick={() => {
-                  if (answer === correct) {
-                    const next = progress.includes(String(i))
-                      ? progress
-                      : progress + i
-                    writeLocal(key, next)
-                    setProgress(next)
-                  }
-                  setFeedback(
-                    title +
-                      (answer === correct
-                        ? ' · Resposta correta.'
-                        : ' · Releia a explicação e tente novamente.'),
-                  )
-                }}
-              >
-                {answer}
-              </button>
-            ))}
-          </div>
-          <Link to={'/app/' + path}>Abrir ferramenta</Link>
-        </article>
-      ))}
+      {lessons.map(
+        ([title, guide, question, correct, other, path], i) =>
+          (!route || path === route) && (
+            <article className="panel stack" key={title}>
+              <h3>
+                {title} {progress.includes(String(i)) ? '· Concluída' : ''}
+              </h3>
+              <p>{guide}</p>
+              <strong>{question}</strong>
+              <div className="cluster">
+                {(i % 2 ? [other, correct] : [correct, other]).map((answer) => (
+                  <button
+                    key={answer}
+                    className="button"
+                    onClick={() => {
+                      if (answer === correct) {
+                        const next = progress.includes(String(i))
+                          ? progress
+                          : progress + i
+                        writeLocal(key, next)
+                        setProgress(next)
+                      }
+                      setFeedback(
+                        title +
+                          (answer === correct
+                            ? ' · Resposta correta.'
+                            : ' · Releia a explicação e tente novamente.'),
+                      )
+                    }}
+                  >
+                    {answer}
+                  </button>
+                ))}
+              </div>
+              <Link to={'/app/' + path}>Abrir ferramenta</Link>
+            </article>
+          ),
+      )}
       <p role="status">{feedback}</p>
       <a href="https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current">
         Cochrane Handbook
       </a>
+    </section>
+  )
+}
+export function ContextHelp({ route }: { route: string }) {
+  return lessons.some((lesson) => lesson[5] === route) ? (
+    <details className="panel">
+      <summary>Ajuda metodológica</summary>
+      <Lessons route={route} />
+    </details>
+  ) : null
+}
+export function Academy() {
+  return (
+    <section className="stack">
+      <h2>Orientações nas ferramentas</h2>
+      <p>
+        Os recursos da Academy agora acompanham as etapas de pesquisa. O
+        progresso anterior continua neste navegador.
+      </p>
+      <Lessons />
     </section>
   )
 }
@@ -115,6 +133,12 @@ export function AI() {
       ) : (
         <>
           <p className="note">Provedor de IA não configurado neste ambiente</p>
+          <p>
+            Hoje você pode copiar as instruções para uma revisão manual. Estão
+            planejados apoio à busca, consulta fundamentada em artigos,
+            extração, revisão de método, explicação de resultados calculados e
+            revisão de clareza. As sugestões exigirão conferência humana.
+          </p>
           <p>
             Revise o conteúdo e remova dados identificáveis de pacientes antes
             de usar ferramentas externas.

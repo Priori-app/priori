@@ -71,3 +71,126 @@
     display: block;
   }
 }
+
+.public-menu {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.public-menu-toggle,
+.desk-menu-toggle {
+  margin-block: 0.35rem;
+}
+.public-menu .top-nav[data-open='false'],
+.desk-side nav[data-open='false'] {
+  display: none;
+}
+.public-menu .top-nav a {
+  padding: 0.55rem 0.35rem;
+  min-height: 40px;
+}
+.desk-side nav {
+  display: grid;
+  gap: 0.85rem;
+}
+.desk-side nav section {
+  display: grid;
+  gap: 0.18rem;
+}
+.desk-side nav h2 {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font: 650 0.84rem var(--sans, sans-serif);
+  color: var(--muted);
+  margin-bottom: 0.24rem;
+}
+.desk-side nav a,
+.selection-nav a {
+  display: block;
+  padding: 0.48rem 0.65rem;
+  border-inline-start: 2px solid var(--line);
+  font-size: 0.88rem;
+}
+.desk-side nav a.active,
+.selection-nav a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.desk-content {
+  min-width: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.metrics {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.metrics dd {
+  font: 600 1.55rem var(--mono, monospace);
+  margin: 0.35rem 0 0;
+}
+.selection-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.project-toolbar label {
+  min-width: 0;
+}
+.project-toolbar select {
+  display: block;
+  max-width: min(100%, 26rem);
+}
+@media (min-width: 768px) {
+  .public-menu .public-menu-toggle {
+    display: none;
+  }
+  .public-menu .top-nav[data-open='false'] {
+    display: flex;
+  }
+}
+@media (min-width: 900px) {
+  .desk {
+    grid-template-columns: 218px minmax(0, 1fr);
+    gap: 1.4rem;
+  }
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .desk-side {
+    border-inline-end: 1px solid var(--line);
+    padding-inline-end: 0.65rem;
+  }
+  .desk-side nav[data-open='false'] {
+    display: grid;
+  }
+  .desk-side .desk-menu-toggle {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .public-menu {
+    grid-column: 2;
+  }
+}
+@media print {
+  .desk-side {
+    display: none;
+  }
+  .desk:has(.prisma-print)
+    .desk-content
+    :not(.prisma-print, .prisma-print *, :has(.prisma-print)) {
+    display: none;
+  }
+  .prisma-print {
+    overflow: visible;
+  }
+  .prisma-print svg {
+    min-width: 0 !important;
+    width: 100%;
+    height: auto;
+  }
+}

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { snapshot, type Entry, type Fields } from '../lib/storage'
 import { downloadBlob } from '../lib/browser'
 import { eligible, verdict } from './Review'
-import { json, type Props } from './Desk'
+import { Form, json, type Props } from './Desk'
 import { useRows } from './Library'
 const names = [
   'Identificados',
@@ -107,6 +107,72 @@ export function Prisma({ p, save, patch }: Props) {
     ? names.map((k) => (p.data[k]?.trim() ? Number(p.data[k]) : NaN))
     : calculated
   const issues = audit(values)
+  const otherEnabled = p.data.prismaOther === 'sim'
+  const otherKeys = [
+    'Sites',
+    'Organizações',
+    'Busca por citações',
+    'Não recuperados',
+    'Avaliados',
+    'Excluídos',
+  ]
+  const other = otherKeys.map((n) =>
+    p.data['prismaOther:' + n]?.trim()
+      ? Number(p.data['prismaOther:' + n])
+      : NaN,
+  )
+  const validCount = (n: number) =>
+    Number.isSafeInteger(n) && n >= 0 ? n : '?'
+  if (otherEnabled) {
+    other.forEach((n, i) => {
+      if (validCount(n) === '?')
+        issues.push(
+          'Outras fontes · ' +
+            otherKeys[i] +
+            ': informe um inteiro não negativo.',
+        )
+    })
+    if (
+      other.every((n) => validCount(n) !== '?') &&
+      other[0] + other[1] + other[2] !== other[3] + other[4]
+    )
+      issues.push(
+        'Outras fontes: identificados devem corresponder à soma de avaliados e não recuperados.',
+      )
+    if (other[5] > other[4])
+      issues.push('Outras fontes: excluídos excedem os avaliados.')
+  }
+  const english = p.data.prismaLang === 'en'
+  const labels = english
+    ? [
+        'Records identified',
+        'Duplicates removed',
+        'Records screened',
+        'Records excluded',
+        'Reports sought',
+        'Reports not retrieved',
+        'Reports assessed',
+        'Reports excluded',
+        'Included reports',
+        'Included studies',
+      ]
+    : names
+  const diagramLabels = names.map(
+    (n, i) => p.data['Rótulo · ' + n]?.trim() || labels[i],
+  )
+  const title =
+    p.data.prismaTitle?.trim() ||
+    (english ? 'PRISMA 2020 · New review' : 'PRISMA 2020 · Revisão nova')
+  const size = Math.max(680, Math.min(1100, Number(p.data.prismaWidth) || 720))
+  const gap = Math.max(16, Math.min(64, Number(p.data.prismaGap) || 24))
+  const width = size + (otherEnabled ? 292 : 0)
+  const boxHeight = 49
+  const box = (size - 80) / 2
+  const origins = new Map<string, number>()
+  for (const row of rows) {
+    const origin = row.data.source || 'Origem não informada'
+    origins.set(origin, (origins.get(origin) || 0) + 1)
+  }
   const reasons = new Map<string, number>()
   const dual = p.data.dual === 'sim'
   for (const r of rows) {
@@ -127,6 +193,18 @@ export function Prisma({ p, save, patch }: Props) {
     const why = r.data[key] || 'Pendente'
     reasons.set(why, (reasons.get(why) || 0) + 1)
   }
+  const legend = [
+    ...(manual
+      ? (p.data.prismaManualReasons || '').split('\n').filter(Boolean)
+      : [...reasons].map(([n, count]) => n + ' · ' + count)),
+    ...(otherEnabled
+      ? (p.data.prismaOtherReasons || '').split('\n').filter(Boolean)
+      : []),
+  ]
+    .flatMap((line) => line.match(/.{1,85}(?:\s|$)|.{1,85}/g) || [])
+    .slice(0, 24)
+  const height =
+    6 * (boxHeight + gap) + 55 + (legend.length ? 28 + legend.length * 20 : 0)
   return (
     <>
       <label className="checkbox">
@@ -192,46 +270,226 @@ export function Prisma({ p, save, patch }: Props) {
           {issue}
         </p>
       ))}
-      <div className="overflow-region">
+      <details className="panel">
+        <summary>Aparência e fontes complementares</summary>
+        <div className="field-grid">
+          <label>
+            Título do diagrama
+            <input
+              maxLength={90}
+              value={p.data.prismaTitle || ''}
+              onChange={(e) => patch({ prismaTitle: e.target.value })}
+            />
+          </label>
+          <label>
+            Idioma
+            <select
+              value={p.data.prismaLang || 'pt'}
+              onChange={(e) => patch({ prismaLang: e.target.value })}
+            >
+              <option value="pt">Português</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label>
+            Largura
+            <input
+              type="number"
+              min={680}
+              max={1100}
+              value={p.data.prismaWidth || ''}
+              placeholder="720"
+              onChange={(e) => patch({ prismaWidth: e.target.value })}
+            />
+          </label>
+          <label>
+            Espaçamento vertical
+            <input
+              type="number"
+              min={16}
+              max={64}
+              value={p.data.prismaGap || ''}
+              placeholder="24"
+              onChange={(e) => patch({ prismaGap: e.target.value })}
+            />
+          </label>
+        </div>
+        <details>
+          <summary>Rótulos personalizados</summary>
+          <Form
+            names={names.map((n) => 'Rótulo · ' + n)}
+            data={p.data}
+            change={patch}
+          />
+        </details>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={otherEnabled}
+            onChange={(e) =>
+              patch({ prismaOther: e.target.checked ? 'sim' : '' })
+            }
+          />
+          Exibir outras fontes documentadas manualmente
+        </label>
+        {otherEnabled && (
+          <>
+            <p className="note">
+              Registre somente fontes complementares que ainda não constam da
+              biblioteca. Esta coluna fica separada dos totais automáticos do
+              projeto.
+            </p>
+            <div className="field-grid">
+              {otherKeys.map((n) => (
+                <label key={n}>
+                  {n}
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={p.data['prismaOther:' + n] || ''}
+                    onChange={(e) =>
+                      patch({ ['prismaOther:' + n]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            <label>
+              Motivos de exclusão de outras fontes
+              <textarea
+                value={p.data.prismaOtherReasons || ''}
+                onChange={(e) => patch({ prismaOtherReasons: e.target.value })}
+              />
+            </label>
+          </>
+        )}
+        <button
+          className="button"
+          onClick={() => {
+            if (
+              confirm(
+                'Restaurar título, rótulos e aparência padrão? As contagens serão mantidas.',
+              )
+            )
+              patch({
+                prismaTitle: '',
+                prismaLang: '',
+                prismaWidth: '',
+                prismaGap: '',
+                ...Object.fromEntries(names.map((n) => ['Rótulo · ' + n, ''])),
+              })
+          }}
+        >
+          Restaurar aparência
+        </button>
+      </details>
+      <details>
+        <summary>Registros identificados por origem</summary>
+        {[...origins].map(([origin, n]) => (
+          <p key={origin}>
+            {origin} · {n}
+          </p>
+        ))}
+      </details>
+      {manual && (
+        <label>
+          Motivos informados manualmente
+          <textarea
+            value={p.data.prismaManualReasons || ''}
+            onChange={(e) => patch({ prismaManualReasons: e.target.value })}
+          />
+        </label>
+      )}
+      <div
+        className="overflow-region prisma-print"
+        aria-label="Prévia para exportação"
+      >
         <svg
           ref={ref}
           xmlns="http://www.w3.org/2000/svg"
-          width="680"
-          height="510"
-          style={{ minWidth: 680 }}
+          role="img"
+          aria-label={title}
+          width={width}
+          height={height}
+          style={{ minWidth: width }}
           fill="#18181B"
           fontFamily="Arial"
-          fontSize="15"
+          fontSize="14"
         >
-          <rect width="680" height="510" fill="white" />
-          <text x="30" y="32">
-            PRISMA 2020 · Revisão nova · Bases e registros · Rascunho
+          <rect width={width} height={height} fill="white" />
+          <text x="24" y="30" fontWeight="bold">
+            {title.slice(0, 90)}
           </text>
-          {[0, 2, 4, 6, 8, 9].map((n, i) => (
-            <g key={n} transform={'translate(30 ' + (55 + i * 73) + ')'}>
-              <rect width="280" height="46" fill="#edf2f7" stroke="#1e3a5f" />
-              <text x="12" y="28">
-                {names[n]} · {Number.isFinite(values[n]) ? values[n] : '?'}
+          {[0, 2, 4, 6, 9, 8].map((n, i) => {
+            const side = [1, 3, 5, 7][i]
+            const y = 55 + i * (49 + gap)
+            return (
+              <g key={n} transform={'translate(24 ' + y + ')'}>
+                <rect width={box} height="49" fill="#edf2f7" stroke="#1e3a5f" />
+                <text x="10" y="30">
+                  {diagramLabels[n].slice(0, 35)} · {validCount(values[n])}
+                </text>
+                {i < 5 && (
+                  <path d={'M' + box / 2 + ' 49v' + gap} stroke="#18181B" />
+                )}
+                {side !== undefined && (
+                  <>
+                    <path d={'M' + box + ' 24h32'} stroke="#18181B" />
+                    <rect
+                      x={box + 32}
+                      width={box}
+                      height="49"
+                      fill="white"
+                      stroke="#1e3a5f"
+                    />
+                    <text x={box + 42} y="30">
+                      {diagramLabels[side].slice(0, 34)} ·{' '}
+                      {validCount(values[side])}
+                    </text>
+                  </>
+                )}
+              </g>
+            )
+          })}
+          {otherEnabled && (
+            <g transform={'translate(' + size + ' 55)'}>
+              <rect width={268} height={210} fill="#edf2f7" stroke="#1e3a5f" />
+              <text x="12" y="25">
+                {english ? 'Other sources · manual' : 'Outras fontes · manual'}
               </text>
-              {i < 5 && <path d="M140 46v27" stroke="#18181B" />}
-              {i < 4 && (
-                <>
-                  <path d="M280 23h48" stroke="#18181B" />
-                  <rect
-                    x="328"
-                    width="290"
-                    height="46"
-                    fill="white"
-                    stroke="#1e3a5f"
-                  />
-                  <text x="340" y="28">
-                    {names[n + 1]} ·{' '}
-                    {Number.isFinite(values[n + 1]) ? values[n + 1] : '?'}
-                  </text>
-                </>
-              )}
+              {otherKeys.map((name, i) => (
+                <text key={name} x="12" y={54 + i * 23}>
+                  {english
+                    ? [
+                        'Websites',
+                        'Organisations',
+                        'Citation searching',
+                        'Not retrieved',
+                        'Assessed',
+                        'Excluded',
+                      ][i]
+                    : name}{' '}
+                  · {validCount(other[i])}
+                </text>
+              ))}
             </g>
-          ))}
+          )}
+          {legend.length > 0 && (
+            <g transform={'translate(24 ' + (6 * (boxHeight + gap) + 48) + ')'}>
+              <text fontWeight="bold">
+                {english ? 'Reasons for exclusion' : 'Motivos de exclusão'}
+              </text>
+              {legend.map((line, i) => (
+                <text key={i} y={22 + i * 20}>
+                  {line}
+                </text>
+              ))}
+            </g>
+          )}
+          <text x="24" y={height - 14} fontSize="11">
+            Adaptado de Page et al., PRISMA 2020 · CC BY 4.0
+          </text>
         </svg>
       </div>
       <div className="cluster">
@@ -253,6 +511,25 @@ export function Prisma({ p, save, patch }: Props) {
                 values,
                 issues,
                 names,
+                origins: Object.fromEntries(origins),
+                layout: {
+                  title,
+                  language: english ? 'en' : 'pt',
+                  size,
+                  gap,
+                  labels: diagramLabels,
+                },
+                otherSources: otherEnabled
+                  ? {
+                      counts: Object.fromEntries(
+                        otherKeys.map((n, i) => [n, other[i]]),
+                      ),
+                      reasons: p.data.prismaOtherReasons || '',
+                    }
+                  : null,
+                manualReasons: manual
+                  ? p.data.prismaManualReasons || ''
+                  : undefined,
                 reasons: manual ? {} : Object.fromEntries(reasons),
               },
               'prisma',

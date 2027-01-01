@@ -25,12 +25,18 @@ export function eligible(r: Entry, dual: boolean) {
     verdict(r.data, 'texto', dual) === 'Incluir'
   )
 }
-export function Review({ p, patch, save }: Props) {
+export function Review({
+  p,
+  patch,
+  save,
+  initialStage = 'titulo',
+  conflictsOnly = false,
+}: Props & { initialStage?: string; conflictsOnly?: boolean }) {
   const { rows, error } = useRows(p)
-  const [stage, setStage] = useState('titulo')
-  const [who, setWho] = useState('A')
+  const [stage, setStage] = useState(initialStage)
+  const [who, setWho] = useState(conflictsOnly ? 'consenso' : 'A')
   const [index, setIndex] = useState(0)
-  const [conflicts, setConflicts] = useState(false)
+  const [conflicts, setConflicts] = useState(conflictsOnly)
   const [reason, setReason] = useState('')
   const [auto, setAuto] = useState(false)
   const dual = p.data.dual === 'sim'
@@ -259,6 +265,17 @@ export function Review({ p, patch, save }: Props) {
             </button>
           </div>
           <h3>{item.title}</h3>
+          <p className="muted">
+            {[
+              item.data.author,
+              item.data.year,
+              item.data.journal,
+              item.data.doi && `DOI ${item.data.doi}`,
+              item.data.pmid && `PMID ${item.data.pmid}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
           <p>{item.data.abstract}</p>
           <p>
             Minha decisão: {item.data[key] || 'Pendente'} · Resultado:{' '}

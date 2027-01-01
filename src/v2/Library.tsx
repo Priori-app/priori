@@ -2,6 +2,7 @@ import { Pdf } from './Pdf'
 import { useEffect, useState } from 'react'
 import {
   entry,
+  snapshot,
   page,
   type Project,
   type Fields,
@@ -10,6 +11,7 @@ import {
 import { parseCsv, suggestedMapping, columns } from '../lib/screening'
 import { download } from '../lib/browser'
 import { Form, type Props } from './Desk'
+import { verdict } from './Review'
 
 function bib(text: string) {
   const list: Fields[] = []
@@ -43,13 +45,31 @@ function bib(text: string) {
   }
   return list
 }
-export function parseRefs(text: string, file: string): Fields[] {
+const csvColumns = [
+  ...columns,
+  ['pmid', 'PMID'],
+  ['journal', 'Periódico'],
+] as const
+function mapCsv(header: string[]) {
+  return {
+    ...suggestedMapping(header),
+    pmid: header.findIndex((h) => /^pmid$/i.test(h)),
+    journal: header.findIndex((h) =>
+      /^(periódico|periodico|journal|source title|revista)$/i.test(h),
+    ),
+  }
+}
+export function parseRefs(
+  text: string,
+  file: string,
+  mapping?: ReturnType<typeof mapCsv>,
+): Fields[] {
   if (/\.csv$/i.test(file)) {
     const [header, ...rows] = parseCsv(text, 50000)
-    const map = suggestedMapping(header)
+    if (!header) return []
+    const map = mapping ?? mapCsv(header)
     return rows.map((row) => ({
-      ...Object.fromEntries(columns.map(([k]) => [k, row[map[k]] ?? ''])),
-      pmid: row[header.findIndex((h) => /^pmid$/i.test(h))] ?? '',
+      ...Object.fromEntries(csvColumns.map(([k]) => [k, row[map[k]] ?? ''])),
     }))
   }
   if (/\.bib$/i.test(file)) return bib(text)
@@ -124,40 +144,78 @@ export function Library({ p, save }: Props) {
   const [preview, setPreview] = useState<Entry[]>([])
   const [message, setMessage] = useState('')
   const [source, setSource] = useState('')
+  const [csv, setCsv] = useState<{
+    name: string
+    text: string
+    header: string[]
+    mapping: ReturnType<typeof mapCsv>
+  } | null>(null)
+  const [sourceFilter, setSourceFilter] = useState('')
+  const [decision, setDecision] = useState('')
+  const [stage, setStage] = useState('titulo')
+  const [actor, setActor] = useState('')
+  const filtering = Boolean(query || sourceFilter || decision)
   const { rows, total, error, edit } = useRows(
     p,
-    query ? 0 : offset,
-    query ? Infinity : 50,
+    filtering ? 0 : offset,
+    filtering ? Infinity : 50,
   )
-  const matched = query
-    ? rows.filter((r) =>
-        [r.title, r.data.tags, r.data.doi, r.data.author]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-      )
+  const matched = filtering
+    ? rows.filter((r) => {
+        const state = actor
+          ? r.data[stage + actor]
+          : verdict(r.data, stage, p.data.dual === 'sim')
+        return (
+          (!sourceFilter || r.data.source === sourceFilter) &&
+          (!decision || (state || 'Pendente') === decision) &&
+          [
+            r.title,
+            r.data.author,
+            r.data.tags,
+            r.data.doi,
+            r.data.pmid,
+            r.data.abstract,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.toLowerCase())
+        )
+      })
     : rows
-  const visible = query ? matched.slice(offset, offset + 50) : rows
+  const visible = filtering ? matched.slice(offset, offset + 50) : rows
+  function prepare(
+    text: string,
+    name: string,
+    mapping?: ReturnType<typeof mapCsv>,
+  ) {
+    const values = parseRefs(text, name, mapping)
+    const batch = crypto.randomUUID()
+    const accepted = values
+      .filter((v) => v.title?.trim())
+      .map((v) => entry(p.id, v.title, { ...v, file: name, source, batch }))
+    setPreview(accepted)
+    setMessage(
+      values.length +
+        ' lidos · ' +
+        accepted.length +
+        ' aceitos · ' +
+        (values.length - accepted.length) +
+        ' sem título. Repetições serão mantidas para revisão.',
+    )
+  }
   async function load(file: File) {
     setPreview([])
+    setCsv(null)
     try {
       if (file.size > 25000000) throw Error('Arquivo acima de 25 MB')
-      const values: Fields[] = parseRefs(await file.text(), file.name)
-      const batch = crypto.randomUUID()
-      const accepted = values
-        .filter((v) => v.title?.trim())
-        .map((v) =>
-          entry(p.id, v.title, { ...v, file: file.name, source, batch }),
-        )
-      setPreview(accepted)
-      setMessage(
-        values.length +
-          ' lidos · ' +
-          accepted.length +
-          ' aceitos · ' +
-          (values.length - accepted.length) +
-          ' sem título. Repetições serão mantidas para revisão.',
-      )
+      const text = await file.text()
+      if (/\.csv$/i.test(file.name)) {
+        const [header] = parseCsv(text, 50000)
+        if (!header) throw Error('CSV sem cabeçalho.')
+        const mapping = mapCsv(header)
+        setCsv({ name: file.name, text, header, mapping })
+        prepare(text, file.name, mapping)
+      } else prepare(text, file.name)
     } catch (e) {
       setMessage(String(e))
     }
@@ -211,6 +269,42 @@ export function Library({ p, save }: Props) {
           />
         </label>
         <p role="status">{error || message}</p>
+        {!total && !preview.length && (
+          <p>
+            Importe referências com título para iniciar a seleção. Você pode
+            associar PDFs aos registros depois.
+          </p>
+        )}
+        {csv && (
+          <details open={!preview.length}>
+            <summary>Mapear colunas do CSV</summary>
+            <div className="field-grid">
+              {csvColumns.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <select
+                    value={csv.mapping[key]}
+                    onChange={(e) => {
+                      const mapping = {
+                        ...csv.mapping,
+                        [key]: Number(e.target.value),
+                      }
+                      setCsv({ ...csv, mapping })
+                      prepare(csv.text, csv.name, mapping)
+                    }}
+                  >
+                    <option value={-1}>Ignorar</option>
+                    {csv.header.map((name, i) => (
+                      <option key={i} value={i}>
+                        {name || 'Coluna ' + (i + 1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
         {!!preview.length && (
           <>
             <p>
@@ -223,20 +317,104 @@ export function Library({ p, save }: Props) {
               <button
                 className="button primary"
                 onClick={() => {
-                  void save({ ...p }, preview)
+                  void save(
+                    snapshot(p, 'Importação', {
+                      file: preview[0].data.file,
+                      source: source || 'Não informada',
+                      batch: preview[0].data.batch,
+                      count: String(preview.length),
+                    }),
+                    preview.map((row) => ({
+                      ...row,
+                      data: { ...row.data, source },
+                    })),
+                  )
+                  setCsv(null)
                   setPreview([])
                   setMessage('')
                 }}
               >
                 Confirmar importação
               </button>
-              <button className="button" onClick={() => setPreview([])}>
+              <button
+                className="button"
+                onClick={() => {
+                  setPreview([])
+                  setCsv(null)
+                }}
+              >
                 Cancelar
               </button>
             </div>
           </>
         )}
       </div>
+      <details>
+        <summary>Filtrar registros</summary>
+        <div className="field-grid">
+          <label>
+            Origem exata
+            <input
+              value={sourceFilter}
+              onChange={(e) => {
+                setSourceFilter(e.target.value)
+                setOffset(0)
+              }}
+            />
+          </label>
+          <label>
+            Etapa
+            <select
+              value={stage}
+              onChange={(e) => {
+                setStage(e.target.value)
+                setOffset(0)
+              }}
+            >
+              <option value="titulo">Título e resumo</option>
+              <option value="texto">Texto completo</option>
+            </select>
+          </label>
+          <label>
+            Avaliador
+            <select
+              value={actor}
+              onChange={(e) => {
+                setActor(e.target.value)
+                setOffset(0)
+              }}
+            >
+              <option value="">Decisão final</option>
+              <option value="individual">Individual</option>
+              <option>A</option>
+              <option>B</option>
+              <option value="consenso">Consenso</option>
+            </select>
+          </label>
+          <label>
+            Decisão
+            <select
+              value={decision}
+              onChange={(e) => {
+                setDecision(e.target.value)
+                setOffset(0)
+              }}
+            >
+              <option value="">Todas</option>
+              {[
+                'Incluir',
+                'Excluir',
+                'Dúvida',
+                'Encaminhar dúvida',
+                'Conflito',
+                'Pendente',
+              ].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </details>
       <div className="cluster">
         <label>
           Buscar título, autor, DOI ou etiqueta
@@ -255,7 +433,8 @@ export function Library({ p, save }: Props) {
         ))}
       </div>
       <div className="cluster">
-        {query ? matched.length : total} registros · Página {1 + offset / 50}
+        {filtering ? matched.length : total} registros · Página{' '}
+        {1 + offset / 50}
         <button
           className="button"
           disabled={!offset}
@@ -265,7 +444,7 @@ export function Library({ p, save }: Props) {
         </button>
         <button
           className="button"
-          disabled={offset + 50 >= (query ? matched.length : total)}
+          disabled={offset + 50 >= (filtering ? matched.length : total)}
           onClick={() => setOffset(offset + 50)}
         >
           Próxima
@@ -284,7 +463,15 @@ export function Library({ p, save }: Props) {
             change={(fields) => save({ ...p }, [edit(r, fields)])}
           />
           <Form
-            names={['author', 'year', 'doi', 'pmid', 'tags', 'Notas']}
+            names={[
+              'author',
+              'year',
+              'doi',
+              'pmid',
+              'journal',
+              'tags',
+              'Notas',
+            ]}
             data={r.data}
             change={(fields) => save({ ...p }, [edit(r, fields)])}
           />

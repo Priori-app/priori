@@ -1,3 +1,4 @@
+import { formatResult } from './formatResult'
 import { Diagnostics } from './Diagnostics'
 import { parseCsv } from '../lib/screening'
 import { useRef } from 'react'
@@ -186,27 +187,28 @@ export function Analysis({ p, patch, save }: Props) {
       ) : (
         <>
           <p className="mono">
-            Efeito {out.result.pooled.value} [{out.result.pooled.lower},{' '}
-            {out.result.pooled.upper}]
+            Efeito {formatResult(out.result.pooled.value)} [
+            {formatResult(out.result.pooled.lower)},{' '}
+            {formatResult(out.result.pooled.upper)}]
           </p>
           <p>
             {out.rows.length > 1
               ? 'Q ' +
-                out.result.q +
+                formatResult(out.result.q) +
                 ' · gl ' +
                 out.result.df +
                 ' · p ' +
-                out.result.p +
+                formatResult(out.result.p, 'probability') +
                 ' · I² ' +
-                out.result.i2 +
+                formatResult(out.result.i2) +
                 '% · τ² ' +
-                out.result.tau2
+                formatResult(out.result.tau2)
               : 'Heterogeneidade não estimável'}
           </p>
           {!!out.prediction.length && (
             <p>
               Predição aproximada, instável com poucos estudos:{' '}
-              {out.prediction.join(' a ')}
+              {out.prediction.map((v) => formatResult(v)).join(' a ')}
             </p>
           )}
           <div className="overflow-region">
@@ -258,7 +260,7 @@ export function Analysis({ p, patch, save }: Props) {
                     )}
                     <text x="545">
                       {[r.value, r.lower, r.upper]
-                        .map((v) => v.toPrecision(4))
+                        .map((v) => formatResult(v))
                         .join(' ')}
                     </text>
                   </g>

@@ -1,13 +1,13 @@
 # Priori — Pesquisa & Evidência em Saúde
 
-Versão 2.0 experimental em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. A aplicação abre na Home (`#/`). Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
+Versão 2.1 experimental em português do Brasil para estruturar buscas, triar artigos e gerar forest plots. Desenvolvido com React, Vite, TypeScript, Tailwind CSS e lucide-react. A aplicação usa rotas por hash e pode ser hospedada como site totalmente estático. A aplicação abre na Home (`#/`). Os rascunhos, a triagem, o gráfico e o tema são guardados no navegador onde foram criados.
 
 ## Área de trabalho local
 
-Abra `#/app/inicio` e crie um projeto. O fluxo de revisão começa no protocolo, passa pela estratégia, biblioteca, duplicatas e triagem e segue para PRISMA, extração, avaliação e síntese. O manuscrito aceita texto humano e versões. A Academy fica em `#/academy`.
+Abra `#/app/inicio` e crie um projeto. O fluxo de revisão começa no protocolo, passa pela estratégia, biblioteca, duplicatas e triagem e segue para PRISMA, extração, avaliação e síntese. O manuscrito aceita texto humano e versões. O módulo **Seleção de Estudos & PRISMA 2020** reúne as etapas do mesmo projeto. Os materiais da antiga Academy foram incorporados como ajuda nas ferramentas, com uma página de transição em `#/academy`. Consulte a [documentação da atualização](docs/PRIORI_2_1.md).
 
 - O IndexedDB separa os projetos por identificador e espaço local ou conta. Não há sincronização. Use um perfil de navegador privado em equipamento confiável. Revisores locais compartilham acesso físico aos dados.
-- Em **Backup e migração do MVP**, guarde o arquivo antes de confirmar. A cópia converte blocos, decisões de título e entradas do gráfico e preserva o original. Confira os blocos livres e a escala. Para retornar, acesse `#/ferramentas`. Para recuperar a versão 2, exporte **projeto JSON** e restaure em projeto novo. O manifesto público e a lista de backups não são arquivos individuais de restauração.
+- Em **Configurações → Backup e migração do MVP**, guarde o arquivo antes de confirmar. A cópia converte blocos, decisões de título e entradas do gráfico e preserva o original. Confira os blocos livres e a escala. Para retornar, acesse `#/ferramentas`. Para recuperar a versão 2, exporte **projeto JSON** e restaure em projeto novo. O manifesto público e a lista de backups não são arquivos individuais de restauração.
 - Em **Biblioteca**, expanda um registro e escolha **PDF e notas locais**. Limite de 25 MB por PDF, sujeito à quota do navegador. A leitura usa PDF.js sob demanda. Os anexos não são enviados nem incluídos no JSON. Notas entram no backup privado. Guarde os originais separadamente.
 - Sem configuração, use a área de trabalho sem conta. Para exigir sessão nela, configure Supabase Auth e defina `VITE_REQUIRE_AUTH_FOR_TOOLS=true` no build. A flag não substitui autorização do servidor. O comportamento abaixo de prévia e cadastro refere-se às ferramentas anteriores.
 - IA remota, colaboração e enriquecimento externo de metadados indisponíveis. PRISMA e avaliação metodológica parciais. Não use resultados em publicação sem validação independente. Consulte a [matriz P0/P1](docs/MATRIZ.md), os [checkpoints](docs/CHECKPOINTS.md) e a [validação estatística](docs/STATS_VALIDATION.md).
@@ -36,9 +36,9 @@ Edite `src/config/site.ts`:
 - Informe o WhatsApp com DDI e DDD, apenas dígitos, e a URL HTTPS do ORCID. Os contatos recebem o nome do pacote em uma mensagem pré-preenchida.
 - Preencha os links HTTPS de Pix, Ton ou InfinitePay em `payment`. Associe o provedor a cada oferta com `payment: 'pix'`, `'ton'` ou `'infinitePay'`. Quando a oferta não tem um pagamento configurado, ela usa o WhatsApp, se disponível.
 - Classifique cada oferta em `categoria` e `status` (`ativo`, `piloto` ou `em_breve`). Revise preço, prazo e entrega em `services` e `kits`. Para sondar demanda, informe um `interestUrl` HTTPS opcional; o botão fica indisponível se não houver destino configurado.
-- Substitua os projetos fictícios em `projects`, desative `projectsAreExamples` quando forem reais e informe o formulário de candidatura em `application`.
+- Cadastre somente oportunidades reais em `projects` e configure um formulário de candidatura em `application` quando estiver disponível.
 
-Os links comerciais e de candidatura começam em branco. Os controles correspondentes ficam indisponíveis até a configuração. Os valores comerciais iniciais são ilustrativos.
+Os links comerciais e de candidatura começam em branco. Os controles correspondentes ficam indisponíveis até a configuração. Os serviços exibem faixas iniciais estimadas conforme o escopo. Os kits exibem prévias e preços sugeridos, com disponibilidade futura.
 
 ## Usar as ferramentas
 

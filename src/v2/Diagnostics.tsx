@@ -1,3 +1,4 @@
+import { formatResult } from './formatResult'
 import { useRef, useState } from 'react'
 import { interaction, influence, egger } from '../lib/stats/diagnostics'
 import { type StudyEffect, type Scale } from '../lib/stats'
@@ -31,9 +32,9 @@ export function Diagnostics({
     try {
       return influence(rows, scale, model).map(({ q, without }, i) => (
         <p key={i} className="mono">
-          {names[i]} · Q {q.toPrecision(4)} · sem o estudo{' '}
-          {without.value.toPrecision(4)} [{without.lower.toPrecision(4)},{' '}
-          {without.upper.toPrecision(4)}]
+          {names[i]} · Q {formatResult(q)} · sem o estudo{' '}
+          {formatResult(without.value)} [{formatResult(without.lower)},{' '}
+          {formatResult(without.upper)}]
         </p>
       ))
     } catch (e) {
@@ -46,11 +47,13 @@ export function Diagnostics({
       return (
         <>
           <p>
-            Q entre grupos {result.q} · gl {result.df} · p {result.p}
+            Q entre grupos {formatResult(result.q)} · gl {result.df} · p{' '}
+            {formatResult(result.p, 'probability')}
           </p>
           {result.estimates.map((r) => (
             <p key={r.name}>
-              {r.name} · {r.pooled.value} [{r.pooled.lower}, {r.pooled.upper}]
+              {r.name} · {formatResult(r.pooled.value)} [
+              {formatResult(r.pooled.lower)}, {formatResult(r.pooled.upper)}]
             </p>
           ))}
         </>
@@ -123,7 +126,10 @@ export function Diagnostics({
         {rows.length < 10
           ? 'Egger indisponível com menos de dez estudos.'
           : test
-            ? 'Egger · intercepto ' + test.intercept + ' · p ' + test.p
+            ? 'Egger · intercepto ' +
+              formatResult(test.intercept) +
+              ' · p ' +
+              formatResult(test.p, 'probability')
             : 'Egger indisponível. Apenas MD com precisão variável e variância residual positiva.'}{' '}
         Assimetria isolada não comprova viés de publicação.
       </p>

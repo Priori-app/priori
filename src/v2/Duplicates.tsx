@@ -89,17 +89,22 @@ export function Duplicates({ p, save }: Props) {
           </p>
           <div className="field-grid">
             {[pair.first, pair.row].map((r) => (
-              <article className="panel" key={r.id}>
+              <article className="panel stack" key={r.id}>
                 <h3>{r.title}</h3>
-                <p>
+                <dl className="field-grid">
                   {[
-                    r.data.author,
-                    r.data.year,
-                    r.data.doi,
-                    r.data.pmid,
-                    r.data.file,
-                  ].join(' · ')}
-                </p>
+                    ['Autores', r.data.author],
+                    ['Ano', r.data.year],
+                    ['DOI', r.data.doi],
+                    ['PMID', r.data.pmid],
+                    ['Origem', r.data.source || r.data.file],
+                  ].map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value || '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
               </article>
             ))}
           </div>

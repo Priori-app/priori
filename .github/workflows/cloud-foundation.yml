@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: '3.8.0'
+          version: '2.76.8'
       - run: npm ci
       - name: Local-first sem Supabase
         env:
@@ -30,7 +30,8 @@ jobs:
       - name: Banco isolado
         run: |
           if ! supabase start > "$RUNNER_TEMP/priori-supabase-start.log" 2>&1; then
-            echo "::error::Supabase local falhou ao iniciar. Consulte o ambiente Docker e a configuração do CLI."
+            grep -Ei 'failed to (load|decode|inspect|connect|pull|start)|invalid keys|docker daemon|not found|configuration file|error response from daemon' "$RUNNER_TEMP/priori-supabase-start.log" | sed -E 's#https?://[^[:space:]]+#[URL]#g' | grep -Eiv 'password|token|secret|api[_ -]?key|postgres://' | tail -15 || true
+            echo "::error::Supabase local falhou ao iniciar. Consulte o diagnóstico acima."
             exit 1
           fi
           supabase migration up --local

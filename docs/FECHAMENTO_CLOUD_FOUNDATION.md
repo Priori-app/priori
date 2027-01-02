@@ -7,7 +7,7 @@
 | PR #5 | Integrado à main em `246782b` |
 | PR #6 | Encerrado como integrado. O merge `00f49ea` está em `feat/priori-product-refinement`, que era a base do PR, e não é ancestral da main |
 | Branch de validação | Parte de `246782b` e reaplica os quatro commits do PR #6 com referência ao SHA de origem. O schema parte das migrations existentes |
-| Produção | O HTML público carregava `/assets/index-C-DHefWV.js`, compatível com o build verificado da Priori 2.1. O HTML não publica o SHA Git nem identifica a configuração do painel Cloudflare |
+| Produção | O HTML público carregava `/assets/index-C-DHefWV.js`, compatível com o build verificado da Priori 2.1. O SHA‑256 do JavaScript público coincide com o build sem configuração do checkout de `246782b`. O painel Cloudflare não foi consultado |
 
 O PR #6 está fechado e seu destino histórico não pode ser alterado para reabrir o merge. O proprietário deve revisar o diff da branch de validação contra main antes de autorizar uma entrega adicional. Os quatro modelos PRISMA e os dados locais são preservados.
 
@@ -15,7 +15,7 @@ O PR #6 está fechado e seu destino histórico não pode ser alterado para reabr
 
 A trilha rápida usa `npm ci`, `npm test`, `npm run typecheck`, `npm run build` e `node tests/e2e.mjs` com as variáveis VITE do Supabase ausentes. Informe `CHROME_PATH` se o navegador não estiver no caminho padrão.
 
-A trilha completa usa Node 24, Docker funcional e Supabase CLI no checkout isolado. Os serviços usam loopback. Garanta que as portas 54321, 54324 e 5173 estejam livres.
+A trilha completa usa Node 24, Docker funcional e Supabase CLI 2.76.8 no checkout isolado. Os serviços usam loopback. Garanta que as portas 54321, 54324 e 5173 estejam livres.
 
 1. Execute `supabase start`, `supabase migration up --local`, `supabase test db` e `supabase db lint --local --level error`.
 2. Use apenas a chave **Publishable** ou **anon** pública da instância local, em `PRIORI_LOCAL_PUBLIC_KEY`. Não cole a saída completa de `supabase status` em chat ou logs.

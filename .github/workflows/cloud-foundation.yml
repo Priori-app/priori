@@ -1,0 +1,56 @@
+name: Cloud Foundation
+on:
+  push:
+    branches: [feat/cloud-foundation-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  supabase-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.8.0'
+      - run: npm ci
+      - name: Local-first sem Supabase
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npm test
+          npm run typecheck
+          npm run build
+          node tests/e2e.mjs
+      - name: Banco isolado
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/priori-supabase-start.log" 2>&1; then
+            echo "::error::Supabase local falhou ao iniciar. Consulte o ambiente Docker e a configuração do CLI."
+            exit 1
+          fi
+          supabase migration up --local
+          supabase test db
+          supabase db lint --local --level error
+      - name: Auth, navegador e Data API reais
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_CLOUD_PROJECTS: 'true'
+          PRIORI_AUTH_BROWSER: '1'
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          public_key="$(supabase status -o json | node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(0,"utf8"));const k=x.PUBLISHABLE_KEY||x.ANON_KEY;if(!k)process.exit(1);process.stdout.write(k)')"
+          export VITE_SUPABASE_PUBLISHABLE_KEY="$public_key"
+          export PRIORI_LOCAL_PUBLIC_KEY="$public_key"
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/priori-vite.log" 2>&1 &
+          vite_pid=$!
+          trap 'kill "$vite_pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:5173/ > /dev/null
+          node tests/supabase-local.mjs
+      - name: Encerrar instância descartável
+        if: always()
+        run: supabase stop > /dev/null 2>&1 || true

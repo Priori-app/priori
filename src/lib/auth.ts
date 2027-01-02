@@ -47,6 +47,8 @@ export type AuthState = {
   email: string | null
   recovering: boolean
   expiresAt: number
+  checking?: boolean
+  issue?: 'verification' | 'expired'
 }
 export const signedOut: AuthState = {
   email: null,
@@ -129,7 +131,7 @@ export const cloudAuth = client
             expires_at: expiresAt = 0,
           } = session
           if (currentUserId !== user.id) {
-            listener(signedOut)
+            listener({ ...signedOut, checking: true })
             currentUserId = user.id
             rememberedToken = ''
             verifiedEmail = null
@@ -143,7 +145,13 @@ export const cloudAuth = client
                     recovering: user.id === recoveryUser,
                     expiresAt,
                   }
-                : signedOut,
+                : {
+                    ...signedOut,
+                    issue:
+                      expiresAt * 1000 <= Date.now()
+                        ? 'expired'
+                        : 'verification',
+                  },
             )
           if (verifiedEmail && rememberedToken === token) {
             publish(verifiedEmail)

@@ -354,6 +354,14 @@ function Layout({
         }
         tabIndex={-1}
       >
+        {account.issue && (
+          <p className="note" role="status">
+            {account.issue === 'expired'
+              ? 'Sua sessão expirou. Entre novamente para acessar a conta.'
+              : 'Não foi possível validar a sessão. Verifique a conexão e entre novamente.'}{' '}
+            O espaço local anônimo continua disponível.
+          </p>
+        )}
         <Routes>
           <Route
             path="/academy"
@@ -497,7 +505,7 @@ function App() {
     setCheckingAuth(true)
     const unsubscribe = auth.subscribe((state) => {
       setAccount(state)
-      if (!redirect) setCheckingAuth(false)
+      if (!redirect) setCheckingAuth(Boolean(state.checking))
     })
     let active = true
     if (redirect) {
@@ -520,22 +528,27 @@ function App() {
     if (!account.expiresAt) return
     const remaining = Math.max(0, account.expiresAt * 1000 - Date.now())
     const timer = window.setTimeout(
-      () => setAccount(signedOut),
+      () =>
+        setAccount((current) =>
+          current.expiresAt === account.expiresAt
+            ? { ...signedOut, issue: 'expired' }
+            : current,
+        ),
       Math.min(remaining, 2_147_483_647),
     )
     return () => window.clearTimeout(timer)
   }, [account.expiresAt])
 
-  const authenticated = Boolean(
-    account.email &&
-    account.id &&
-    !account.recovering &&
-    account.expiresAt * 1000 > Date.now(),
+  const sessionActive = Boolean(
+    account.email && account.id && account.expiresAt * 1000 > Date.now(),
   )
+  const authenticated = sessionActive && !account.recovering
   return (
     <AccessProvider authenticated={authenticated}>
       <Layout
-        account={authenticated || account.recovering ? account : signedOut}
+        account={
+          sessionActive ? account : { ...signedOut, issue: account.issue }
+        }
         redirectNotice={redirectNotice}
         checkingAuth={checkingAuth}
         onRecovered={() =>

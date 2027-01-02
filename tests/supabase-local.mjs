@@ -1,12 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { publicSupabaseConfig } from '../src/lib/authConfig.ts'
 
 const api = 'http://127.0.0.1:54321'
 const mailpit = 'http://127.0.0.1:54324'
 const redirect = 'http://127.0.0.1:5173/'
 const key = process.env.PRIORI_LOCAL_PUBLIC_KEY
-if (!key || key.startsWith('sb_secret_')) {
+if (!publicSupabaseConfig(api, key)) {
   console.error(
     'Informe a chave pública do Supabase local em PRIORI_LOCAL_PUBLIC_KEY.',
   )
@@ -94,7 +95,7 @@ try {
     await a
       .from('projects')
       .insert({ title: 'Projeto sintético A', data: {} })
-      .select('id')
+      .select('id, revision, archived_at')
       .single(),
     'Criação própria',
   )
@@ -135,6 +136,70 @@ try {
     Boolean((await a.from('project_members').select('project_id')).error),
     true,
   )
+  const version = expectOk(
+    await a
+      .from('projects')
+      .update({
+        title: 'Projeto editado',
+        data: { design: 'Revisão sistemática' },
+      })
+      .eq('id', project.id)
+      .eq('revision', project.revision)
+      .select('revision, title')
+      .single(),
+    'Edição de metadados',
+  )
+  assert.equal(version.title, 'Projeto editado')
+  assert.equal(version.revision, project.revision + 1)
+  const stale = expectOk(
+    await a
+      .from('projects')
+      .update({ title: 'Revisão antiga' })
+      .eq('id', project.id)
+      .eq('revision', project.revision)
+      .select('id'),
+    'Controle de revisão',
+  )
+  assert.equal(stale.length, 0)
+  const archived = expectOk(
+    await a
+      .from('projects')
+      .update({ archived_at: new Date().toISOString() })
+      .eq('id', project.id)
+      .select('revision, archived_at')
+      .single(),
+    'Arquivamento',
+  )
+  assert.equal(Boolean(archived.archived_at), true)
+  const restored = expectOk(
+    await a
+      .from('projects')
+      .update({ archived_at: null })
+      .eq('id', project.id)
+      .select('revision, archived_at')
+      .single(),
+    'Restauração',
+  )
+  assert.equal(restored.archived_at, null)
+  assert.equal(restored.revision, archived.revision + 1)
+  for (const table of [
+    'protocols',
+    'search_strategies',
+    'references',
+    'screening_decisions',
+    'extraction_data',
+    'risk_assessments',
+    'meta_analyses',
+    'documents',
+    'ai_interactions',
+    'audit_logs',
+  ]) {
+    assert.equal(
+      Boolean((await a.from(table).select('id').limit(1)).error),
+      true,
+    )
+  }
+
   expectOk(await a.auth.signOut({ scope: 'local' }), 'Logout')
   assert.equal(Boolean((await a.from('projects').select('id')).error), true)
   expectOk(
@@ -145,16 +210,42 @@ try {
   const password = makeSecret()
   expectOk(await a.auth.updateUser({ password }), 'Nova senha')
   expectOk(await a.auth.signOut({ scope: 'local' }), 'Logout após recuperação')
-  expectOk(
+  const initial = expectOk(
     await a.auth.signInWithPassword({ email: aCred.email, password }),
     'Login com nova senha',
+  ).session
+  assert(initial)
+  if (process.env.PRIORI_AUTH_BROWSER === '1')
+    await verifyBrowser(aCred.email, password)
+  await new Promise((resolve) => setTimeout(resolve, 1200))
+  const renewed = expectOk(
+    await a.auth.refreshSession(),
+    'Renovação de sessão',
+  ).session
+  assert(
+    renewed && renewed.expires_at > initial.expires_at,
+    'Expiração da sessão não foi estendida.',
+  )
+  const remaining = initial.expires_at * 1000 - Date.now()
+  if (remaining > 75000)
+    throw Error('A expiração do JWT local deve ser de 60 segundos.')
+  await new Promise((resolve) =>
+    setTimeout(resolve, Math.max(0, remaining) + 1500),
+  )
+  assert.equal(
+    Boolean((await a.auth.getUser(initial.access_token)).error),
+    true,
+  )
+  expectOk(
+    await a.auth.refreshSession(),
+    'Sessão utilizável após expirar o token anterior',
   )
   expectOk(
     await a.from('projects').delete().eq('id', project.id),
     'Limpeza do projeto sintético',
   )
   console.log(
-    'Auth local, PKCE, recuperação, logout e isolamento Data API aprovados.',
+    'Auth local, PKCE, recuperação, logout, renovação, expiração, isolamento e ciclo dos metadados aprovados.',
   )
 } catch (error) {
   console.error(
@@ -164,4 +255,42 @@ try {
       : 'A verificação isolada do Auth ou da Data API falhou.',
   )
   process.exitCode = 1
+}
+
+async function verifyBrowser(email, password) {
+  const { chromium } = await import('playwright-core')
+  const path = process.env.CHROME_PATH
+  if (!path)
+    throw Error(
+      'Informe CHROME_PATH para a verificação de sessão no navegador.',
+    )
+  const browser = await chromium.launch({ executablePath: path })
+  try {
+    const page = await browser.newPage()
+    const deadline = { timeout: 15000 }
+    await page.goto(redirect + '#/entrar')
+    await page.getByLabel('E-mail').fill(email)
+    await page.getByLabel('Senha', { exact: true }).fill(password)
+    await page
+      .getByRole('tabpanel')
+      .getByRole('button', { name: 'Entrar', exact: true })
+      .click()
+    await page.getByRole('heading', { name: 'Sessão ativa' }).waitFor(deadline)
+    await page.reload()
+    await page.getByRole('heading', { name: 'Sessão ativa' }).waitFor(deadline)
+    await page.goto(redirect + '#/app/nuvem')
+    await page
+      .getByRole('heading', { name: 'Projeto editado', exact: true })
+      .waitFor(deadline)
+    await page.locator('header .account-menu summary').click()
+    await page.getByRole('button', { name: 'Sair', exact: true }).click()
+    await page
+      .getByText('Entre com sua conta para gerenciar os metadados', {
+        exact: false,
+      })
+      .waitFor(deadline)
+    console.log('Sessão na SPA restaurada após recarga e encerrada no logout.')
+  } finally {
+    await browser.close()
+  }
 }

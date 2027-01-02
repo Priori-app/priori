@@ -1,6 +1,7 @@
 project_id = "priori-cloud-local"
 
 [auth]
+jwt_expiry = 60
 site_url = "http://127.0.0.1:5173/"
 additional_redirect_urls = ["http://localhost:5173/"]
 
@@ -12,3 +13,10 @@ enable_confirmations = true
 [inbucket]
 enabled = true
 port = 54324
+
+
+[auth.rate_limit]
+email_sent = 20
+
+[db.seed]
+enabled = false

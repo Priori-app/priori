@@ -1,5 +1,5 @@
-# Ambiente isolado
+# Ambiente Supabase isolado
 
-Siga os callbacks e variáveis de build do README. VITE_REQUIRE_AUTH_FOR_TOOLS=false mantém /app local. Ative somente com Auth funcional. Configure Google separadamente. No ambiente descartável use supabase start e supabase migration up --local. Execute psql "$DEV_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql. Faça dump antes de migrar e teste restauração em outra instância. Reverter a SPA mantendo as chaves antigas é possível. A exclusão no servidor depende de administrador autorizado.
+O guia [Cloud Foundation](CLOUD_FOUNDATION.md) descreve os callbacks, as variáveis públicas, o ambiente descartável, as migrations e os testes de isolamento. O catálogo de metadados exige endpoint local e sessão real. Projetos, referências, decisões e PDFs permanecem no IndexedDB.
 
-RLS não executada. O script cobre apenas ativação e anonimato. Antes de produção testar grants, convites, remoção, duas contas, escopos adulterados e cegamento. Somente proprietário gerencia membros, administrador e revisor escrevem conteúdo próprio, leitor consulta conteúdo comum. Decisões ficam privadas por autor. Sem bucket, envio, sincronização ou colaboração habilitados.
+O teste SQL foi executado em PostgreSQL em memória com PGlite. Antes de aprovar uma configuração do Supabase, repita a validação com o banco local, Auth e Data API. As tabelas de colaboração e ciência não estão abertas à Data API nesta etapa.

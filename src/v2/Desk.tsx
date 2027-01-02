@@ -10,7 +10,7 @@ import { Extraction } from './Extraction'
 import { Library } from './Library'
 import { Strategy } from './Strategy'
 import { Documents } from './Documents'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   backup,
@@ -94,7 +94,13 @@ export function Form({
 export function json(value: unknown, name = 'priori') {
   download(JSON.stringify(value, null, 2), name + '.json', 'application/json')
 }
-export default function Desk({ owner }: { owner: string }) {
+export default function Desk({
+  owner,
+  scopeControl,
+}: {
+  owner: string
+  scopeControl?: ReactNode
+}) {
   const key = 'priori:active:' + owner
   const [all, setAll] = useState<Project[]>([])
   const [id, setId] = useState(String(readLocal(key) ?? ''))
@@ -240,6 +246,7 @@ export default function Desk({ owner }: { owner: string }) {
             {owner === 'local' ? 'Espaço local' : 'Conta · neste dispositivo'}
           </span>
           <span role="status">{message}</span>
+          {scopeControl}
         </div>
         {p && (
           <div className="panel cluster project-toolbar">

@@ -280,10 +280,8 @@ export function Legal({ type }: { type: 'privacidade' | 'termos' }) {
           <section className="stack">
             <h2>Acesso e responsabilidade</h2>
             <p>
-              A navegação e os exemplos são públicos. O cadastro gratuito,
-              quando o Supabase Auth estiver configurado, é necessário para
-              editar, importar, copiar e exportar resultados. Em ambientes de
-              teste sem Supabase, é possível ativar uma prévia local.
+              A navegação e o trabalho científico local podem ser usados sem
+              conta. As operações em nuvem exigem sessão verificada.
             </p>
             <p>
               Use a Priori como apoio ao trabalho científico. Cabe ao
